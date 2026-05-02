@@ -7,6 +7,8 @@ Web服务入口
 import os
 import sys
 import atexit
+import pandas as pd
+import numpy as np
 from flask import Flask, render_template, jsonify, request
 from datetime import datetime
 
@@ -256,11 +258,6 @@ def get_klines_api():
     except Exception as e:
         import traceback
         return jsonify({'success': False, 'error': str(e), 'trace': traceback.format_exc()})
-
-
-# 需要导入pandas
-import pandas as pd
-import numpy as np
 
 
 @app.route('/api/heatmap/performance')

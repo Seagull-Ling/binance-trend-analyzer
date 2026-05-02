@@ -6,6 +6,16 @@
 # 币安API配置（公开接口无需API Key）
 BINANCE_BASE_URL = "https://api.binance.com"
 
+# 备用API地址列表（按优先级排序）
+BINANCE_API_URLS = [
+    "https://api.binance.com",
+    "https://api1.binance.com",
+    "https://api2.binance.com",
+    "https://api3.binance.com",
+    "https://api4.binance.com",
+    "https://api-gcp.binance.com",
+]
+
 # 交易对配置
 SYMBOLS = ["BTCUSDT", "ETHUSDT"]
 
