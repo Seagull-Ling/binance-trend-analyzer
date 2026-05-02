@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>币安趋势分析</title>
+    <title data-i18n="header_title">币安趋势分析</title>
+    <link rel="stylesheet" href="/static/css/tutorial.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -29,22 +30,136 @@
         .status.loading { background: #f39c12; }
         .status.ok { background: #27ae60; }
         .status.error { background: #e74c3c; }
-
+        .header .nav-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .header .nav-links {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .header .nav-links a {
+            color: #4a90d9;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        .header .nav-links a:hover {
+            background: rgba(74, 144, 217, 0.15);
+            color: #6ba3e0;
+        }
+        .header .nav-links a.active {
+            background: rgba(74, 144, 217, 0.2);
+            border: 1px solid rgba(74, 144, 217, 0.3);
+        }
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .lang-switcher {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+        .lang-switcher:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(74, 144, 217, 0.3);
+        }
+        .lang-flag { font-size: 14px; }
+        .lang-label { font-size: 12px; color: #aaa; }
+        .lang-switcher:hover .lang-label { color: #fff; }
+        .lang-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: linear-gradient(145deg, #2a2a4a 0%, #1e1e3a 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 8px 0;
+            min-width: 140px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        .lang-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .lang-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .lang-option:hover { background: rgba(255,255,255,0.05); }
+        .lang-option.active { background: rgba(74, 144, 217, 0.15); }
+        .lang-option .lang-flag { font-size: 16px; }
+        .lang-option .lang-text { font-size: 13px; color: #ccc; }
+        .lang-option.active .lang-text { color: #4a90d9; font-weight: 500; }
+        .lang-option .lang-check {
+            margin-left: auto;
+            color: #4a90d9;
+            font-size: 12px;
+            opacity: 0;
+        }
+        .lang-option.active .lang-check { opacity: 1; }
+        .tutorial-btn-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, rgba(74, 144, 217, 0.15), rgba(102, 126, 234, 0.1));
+            border: 1px solid rgba(74, 144, 217, 0.25);
+            border-radius: 20px;
+            color: #4a90d9;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tutorial-btn-entry:hover {
+            background: linear-gradient(135deg, rgba(74, 144, 217, 0.25), rgba(102, 126, 234, 0.2));
+            border-color: rgba(74, 144, 217, 0.4);
+            transform: translateY(-1px);
+        }
+        .tutorial-btn-entry .icon { font-size: 14px; }
         .container { max-width: 1400px; margin: 0 auto; }
-
         .symbols-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
             gap: 20px;
         }
-
         .symbol-card {
             background: rgba(255,255,255,0.05);
             border-radius: 16px;
             padding: 24px;
             backdrop-filter: blur(10px);
         }
-
         .symbol-header {
             display: flex;
             justify-content: space-between;
@@ -58,14 +173,12 @@
         .price-change { font-size: 16px; margin-left: 10px; }
         .price-change.up { color: #00d4aa; }
         .price-change.down { color: #ff6b6b; }
-
         .intervals-grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 12px;
             margin-bottom: 20px;
         }
-
         .interval-card {
             background: rgba(255,255,255,0.03);
             border-radius: 12px;
@@ -83,10 +196,8 @@
         .direction-bullish { background: rgba(0,212,170,0.2); color: #00d4aa; }
         .direction-bearish { background: rgba(255,107,107,0.2); color: #ff6b6b; }
         .direction-neutral { background: rgba(255,255,255,0.1); color: #888; }
-
         .interval-meta { font-size: 12px; color: #666; margin-top: 8px; }
         .interval-score { font-size: 13px; margin-top: 4px; }
-
         .resonance-box {
             background: linear-gradient(135deg, rgba(102,126,234,0.2), rgba(118,75,162,0.2));
             border-radius: 12px;
@@ -109,8 +220,6 @@
         .confidence-high { background: #27ae60; }
         .confidence-medium { background: #f39c12; }
         .confidence-low { background: #666; }
-
-        /* 交易建议卡片样式 */
         .advice-box {
             background: linear-gradient(135deg, rgba(30,30,50,0.9), rgba(20,20,40,0.9));
             border-radius: 12px;
@@ -191,6 +300,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
         .risk-badge {
             display: inline-block;
@@ -201,8 +312,6 @@
         .risk-badge.low { background: rgba(39,174,96,0.2); color: #27ae60; }
         .risk-badge.medium { background: rgba(243,156,18,0.2); color: #f39c12; }
         .risk-badge.high { background: rgba(231,76,60,0.2); color: #e74c3c; }
-
-        /* 杠杆建议样式 */
         .leverage-box {
             display: flex;
             align-items: center;
@@ -213,9 +322,7 @@
             padding: 12px 16px;
             margin-top: 12px;
         }
-        .leverage-icon {
-            font-size: 18px;
-        }
+        .leverage-icon { font-size: 18px; }
         .leverage-text {
             flex: 1;
             font-size: 13px;
@@ -257,8 +364,6 @@
             left: 0;
             color: #4a90d9;
         }
-
-        /* 周期切换 Tab 样式 */
         .advice-tabs {
             display: flex;
             gap: 8px;
@@ -283,11 +388,7 @@
             color: #4a90d9;
             border-color: rgba(74,144,217,0.3);
         }
-
-        /* 恐惧贪婪指数样式 */
-        .fng-section {
-            margin-bottom: 25px;
-        }
+        .fng-section { margin-bottom: 25px; }
         .fng-card {
             background: rgba(255,255,255,0.05);
             border-radius: 16px;
@@ -379,11 +480,7 @@
             font-size: 10px;
             color: #666;
         }
-
-        /* 准确率统计样式 */
-        .accuracy-section {
-            margin-bottom: 25px;
-        }
+        .accuracy-section { margin-bottom: 25px; }
         .accuracy-card {
             background: rgba(255,255,255,0.05);
             border-radius: 16px;
@@ -437,13 +534,8 @@
             border-radius: 8px;
             font-size: 13px;
         }
-        .accuracy-stat-item .label {
-            color: #888;
-            margin-right: 6px;
-        }
-        .accuracy-stat-item .value {
-            font-weight: 600;
-        }
+        .accuracy-stat-item .label { color: #888; margin-right: 6px; }
+        .accuracy-stat-item .value { font-weight: 600; }
         .accuracy-stat-item .value.high { color: #00d4aa; }
         .accuracy-stat-item .value.medium { color: #f39c12; }
         .accuracy-stat-item .value.low { color: #ff6b6b; }
@@ -460,19 +552,16 @@
             padding: 15px;
             font-size: 13px;
         }
-
         .footer {
             text-align: center;
             padding: 30px 0;
             color: #666;
             font-size: 12px;
         }
-
         @media (max-width: 768px) {
             .intervals-grid { grid-template-columns: repeat(2, 1fr); }
             .symbols-grid { grid-template-columns: 1fr; }
             .advice-grid { grid-template-columns: repeat(2, 1fr); }
-            .advice-meta { flex-direction: column; gap: 8px; align-items: flex-start; }
         }
         @media (max-width: 1024px) and (min-width: 769px) {
             .intervals-grid { grid-template-columns: repeat(3, 1fr); }
@@ -482,16 +571,43 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>币安趋势分析</h1>
+            <h1 data-i18n="header_title">币安趋势分析</h1>
+            <div class="nav-bar">
+                <div class="nav-links">
+                    <a href="/" class="active" data-i18n="nav_trend">趋势分析</a>
+                    <a href="/chart" data-i18n="nav_chart">K线图表</a>
+                    <a href="/accuracy" data-i18n="nav_accuracy">准确率统计</a>
+                    <a href="/heatmap" data-i18n="nav_heatmap">热力图仪表盘</a>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="lang-switcher" id="langSwitcher">
+                    <span class="lang-flag" id="langFlag">🇨🇳</span>
+                    <span class="lang-label" id="langLabel" data-i18n="language_zh">中文</span>
+                    <div class="lang-dropdown" id="langDropdown">
+                        <div class="lang-option active" data-lang="zh">
+                            <span class="lang-flag">🇨🇳</span>
+                            <span class="lang-text">中文</span>
+                            <span class="lang-check">✓</span>
+                        </div>
+                        <div class="lang-option" data-lang="en">
+                            <span class="lang-flag">🇺🇸</span>
+                            <span class="lang-text">English</span>
+                            <span class="lang-check">✓</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="tutorial-btn-entry" id="tutorialBtn" onclick="startTutorial()">
+                    <span class="icon">📚</span> <span data-i18n="nav_tutorial">新手教程</span>
+                </button>
+            </div>
             <div>
-                <a href="/chart" style="color:#4a90d9; text-decoration:none; margin-right:15px; font-size:14px;">K线图表</a>
-                <a href="/accuracy" style="color:#4a90d9; text-decoration:none; margin-right:15px; font-size:14px;">准确率统计</a>
                 <span class="time" id="updateTime">加载中...</span>
                 <span class="status loading" id="status">刷新中</span>
             </div>
         </div>
 
-        <div class="fng-section" id="fngSection">
+        <div class="fng-section" id="fngSection" data-tooltip="fearGreed">
             <div class="fng-card">
                 <div class="accuracy-empty">恐惧贪婪指数加载中...</div>
             </div>
@@ -501,110 +617,272 @@
             <div style="text-align:center; padding: 50px; color: #888;">加载数据中...</div>
         </div>
 
-        <div class="footer">
+        <div class="footer" data-i18n="risk_warning">
             风险提示：以上分析仅供参考，不构成投资建议，投资有风险，入市需谨慎！
         </div>
     </div>
 
+    <script src="/static/js/i18n/translations.js"></script>
+    <script src="/static/js/tutorial/tutorial.js"></script>
+    <script src="/static/js/tooltip/tooltip-manager.js"></script>
+
     <script>
         const refreshInterval = {{ refresh_interval }} * 1000;
-
-        // 持久化用户选择的周期
+        
+        // 多语言切换逻辑
+        function initLanguageSwitcher() {
+            const langSwitcher = document.getElementById('langSwitcher');
+            const langDropdown = document.getElementById('langDropdown');
+            const langFlag = document.getElementById('langFlag');
+            const langLabel = document.getElementById('langLabel');
+            
+            // 恢复保存的语言
+            const savedLang = localStorage.getItem('language') || 'zh';
+            setLanguageUI(savedLang);
+            
+            langSwitcher.addEventListener('click', (e) => {
+                e.stopPropagation();
+                langDropdown.classList.toggle('show');
+            });
+            
+            document.querySelectorAll('.lang-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const lang = option.dataset.lang;
+                    
+                    // 更新i18n
+                    if (window.i18n) {
+                        window.i18n.setLanguage(lang);
+                    }
+                    
+                    // 更新UI
+                    setLanguageUI(lang);
+                    
+                    // 翻译页面
+                    if (window.i18n) {
+                        window.i18n.translatePage();
+                    }
+                    
+                    // 重新渲染数据
+                    fetchData();
+                    
+                    langDropdown.classList.remove('show');
+                });
+            });
+            
+            document.addEventListener('click', () => {
+                langDropdown.classList.remove('show');
+            });
+        }
+        
+        function setLanguageUI(lang) {
+            const langFlag = document.getElementById('langFlag');
+            const langLabel = document.getElementById('langLabel');
+            
+            if (lang === 'en') {
+                langFlag.textContent = '🇺🇸';
+                langLabel.textContent = 'English';
+                document.documentElement.lang = 'en';
+            } else {
+                langFlag.textContent = '🇨🇳';
+                langLabel.textContent = '中文';
+                document.documentElement.lang = 'zh-CN';
+            }
+            
+            // 更新选项高亮
+            document.querySelectorAll('.lang-option').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.lang === lang);
+            });
+            
+            localStorage.setItem('language', lang);
+        }
+        
+        // 教程启动
+        function startTutorial() {
+            if (window.InteractiveTutorial) {
+                const tutorial = new InteractiveTutorial();
+                
+                const steps = [
+                    {
+                        id: 'welcome',
+                        title: i18n?.t('tutorial_welcome') || '欢迎使用币安趋势分析系统！',
+                        description: i18n?.t('tutorial_intro') || '让我为您介绍系统的各个功能模块。使用方向键或按钮导航，按ESC可跳过。',
+                        highlight: null,
+                        position: 'center'
+                    },
+                    {
+                        id: 'fng',
+                        title: i18n?.t('tutorial_step4_title') || '恐惧贪婪指数',
+                        description: i18n?.t('tutorial_step4_desc') || '这个指数反映整体市场情绪，范围0-100。极度恐惧可能是买入时机，极度贪婪需警惕回调。',
+                        highlight: '.fng-section',
+                        position: 'bottom',
+                        highlightNote: i18n?.t('tutorial_step4_highlight') || '红色 = 恐惧，绿色 = 贪婪，是很好的反向指标'
+                    },
+                    {
+                        id: 'trend-panel',
+                        title: i18n?.t('tutorial_step1_title') || '趋势面板',
+                        description: i18n?.t('tutorial_step1_desc') || '这是系统的核心区域。每个卡片显示一个交易对的实时分析数据，包括当前价格、24h涨跌幅。',
+                        highlight: '.symbol-card',
+                        position: 'top',
+                        highlightNote: i18n?.t('tutorial_step1_highlight') || '绿色 = 看涨，红色 = 看跌，灰色 = 观望'
+                    },
+                    {
+                        id: 'intervals',
+                        title: '多周期分析',
+                        description: '每个交易对包含5个时间周期的独立分析：5分钟、30分钟、1小时、4小时、日线。',
+                        highlight: '.intervals-grid',
+                        position: 'bottom',
+                        highlightNote: '不同周期可能给出不同方向，大周期更可靠'
+                    },
+                    {
+                        id: 'resonance',
+                        title: i18n?.t('tutorial_step2_title') || '多周期共振',
+                        description: i18n?.t('tutorial_step2_desc') || '当多个周期同时看涨或看跌时，形成"共振"，这是最可靠的交易信号。',
+                        highlight: '.resonance-box',
+                        position: 'bottom',
+                        highlightNote: i18n?.t('tutorial_step2_highlight') || '"完全共振"是最强信号，所有周期方向一致'
+                    },
+                    {
+                        id: 'advice',
+                        title: i18n?.t('tutorial_step3_title') || '交易建议',
+                        description: i18n?.t('tutorial_step3_desc') || '基于多指标分析生成的智能交易建议，包含入场价、止损价、止盈位和杠杆建议。',
+                        highlight: '.advice-box',
+                        position: 'top',
+                        highlightNote: i18n?.t('tutorial_step3_highlight') || '可切换不同周期查看对应建议'
+                    },
+                    {
+                        id: 'navigation',
+                        title: '导航菜单',
+                        description: '顶部导航栏可以切换不同功能页面：K线图表、准确率统计、热力图仪表盘等。',
+                        highlight: '.nav-links',
+                        position: 'bottom',
+                        highlightNote: '点击"K线图表"查看详细技术分析'
+                    },
+                    {
+                        id: 'language',
+                        title: '多语言支持',
+                        description: '系统支持中英文切换。您可以随时在顶部切换语言。',
+                        highlight: '.lang-switcher',
+                        position: 'bottom',
+                        highlightNote: '点击语言按钮切换中英文'
+                    },
+                    {
+                        id: 'finish',
+                        title: '教程完成！',
+                        description: '您已了解系统的主要功能。可以随时点击"新手教程"按钮重新查看。现在开始探索吧！',
+                        highlight: null,
+                        position: 'center'
+                    }
+                ];
+                
+                tutorial.initSteps(steps);
+                tutorial.start();
+            }
+        }
+        
+        // 检查是否是首次访问，自动启动教程
+        function checkFirstVisit() {
+            const tutorialCompleted = localStorage.getItem('tutorialCompleted');
+            if (!tutorialCompleted) {
+                setTimeout(startTutorial, 1000);
+            }
+        }
+        
+        // 原有功能
         function getSelectedInterval(symbol) {
             const saved = localStorage.getItem(`adviceInterval_${symbol}`);
-            return saved || '1h';  // 默认1h
+            return saved || '1h';
         }
-
         function setSelectedInterval(symbol, interval) {
             localStorage.setItem(`adviceInterval_${symbol}`, interval);
         }
-
         function getDirectionClass(direction) {
-            if (direction.includes('涨') || direction.includes('多')) return 'bullish';
-            if (direction.includes('跌') || direction.includes('空')) return 'bearish';
+            if (direction.includes('涨') || direction.includes('多') || 
+                direction.toLowerCase().includes('bullish') || direction.toLowerCase().includes('long')) {
+                return 'bullish';
+            }
+            if (direction.includes('跌') || direction.includes('空') || 
+                direction.toLowerCase().includes('bearish') || direction.toLowerCase().includes('short')) {
+                return 'bearish';
+            }
             return 'neutral';
         }
-
         function getConfidenceClass(confidence) {
-            if (['极高', '高', '中高'].includes(confidence)) return 'high';
-            if (confidence === '中') return 'medium';
+            const highConfs = ['极高', '高', '中高', 'Very High', 'High', 'Medium-High'];
+            const medConfs = ['中', 'Medium'];
+            if (highConfs.includes(confidence)) return 'high';
+            if (medConfs.includes(confidence)) return 'medium';
             return 'low';
         }
-
         function intervalToMinutes(interval) {
             const num = parseInt(interval);
             if (interval.endsWith('m')) return num;
             if (interval.endsWith('h')) return num * 60;
             if (interval.endsWith('d')) return num * 60 * 24;
-            if (interval.endsWith('w')) return num * 60 * 24 * 7;
             return num;
         }
-
         function sortIntervals(intervals) {
             return Object.entries(intervals).sort((a, b) =>
                 intervalToMinutes(a[0]) - intervalToMinutes(b[0])
             );
         }
-
         function formatPrice(price) {
             return price >= 1000 ? price.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
                                  : price.toFixed(4);
         }
-
         function getRiskClass(riskLevel) {
-            if (riskLevel === '低' || riskLevel === '中低') return 'low';
-            if (riskLevel === '高' || riskLevel === '中高') return 'high';
+            if (riskLevel === '低' || riskLevel === '中低' || riskLevel === 'Low') return 'low';
+            if (riskLevel === '高' || riskLevel === '中高' || riskLevel === 'High') return 'high';
             return 'medium';
         }
-
+        
         function renderAdviceBox(advice, interval) {
             if (!advice) return '';
-
             const actionClass = advice.action_en || 'wait';
             const isOpen = actionClass !== 'wait';
-
+            
             let priceGridHtml = '';
             if (isOpen && advice.stop_loss) {
                 const slClass = actionClass === 'long' ? 'bearish' : 'bullish';
                 const tp1Class = actionClass === 'long' ? 'bullish' : 'bearish';
-
+                
                 priceGridHtml = `
                     <div class="advice-grid">
                         <div class="advice-item">
-                            <div class="label">止损价</div>
+                            <div class="label" data-tooltip="stopLoss">止损价</div>
                             <div class="value ${slClass}">$${formatPrice(advice.stop_loss)}</div>
                         </div>
                         <div class="advice-item">
-                            <div class="label">止盈1 (30%)</div>
+                            <div class="label" data-tooltip="takeProfit">止盈1 (30%)</div>
                             <div class="value ${tp1Class}">$${formatPrice(advice.take_profit_1)}</div>
                         </div>
                         <div class="advice-item">
-                            <div class="label">止盈2 (40%)</div>
+                            <div class="label" data-tooltip="takeProfit">止盈2 (40%)</div>
                             <div class="value ${tp1Class}">$${formatPrice(advice.take_profit_2)}</div>
                         </div>
                         <div class="advice-item">
-                            <div class="label">止盈3 (30%)</div>
+                            <div class="label" data-tooltip="takeProfit">止盈3 (30%)</div>
                             <div class="value ${tp1Class}">$${formatPrice(advice.take_profit_3)}</div>
                         </div>
                     </div>
                 `;
             }
-
+            
             const tipsHtml = advice.key_points && advice.key_points.length > 0
                 ? `<div class="advice-tips">
                        <div class="tip-title">关键提示</div>
                        <ul>${advice.key_points.map(tip => `<li>${tip}</li>`).join('')}</ul>
                    </div>`
                 : '';
-
+            
             const leverageHtml = isOpen && advice.max_leverage
-                ? `<div class="leverage-box">
+                ? `<div class="leverage-box" data-tooltip="leverage">
                        <span class="leverage-icon">⚡</span>
                        <span class="leverage-text">${advice.leverage_suggestion}</span>
                        <span class="leverage-badge">${advice.safe_leverage}x - ${advice.max_leverage}x</span>
                    </div>`
                 : '';
-
+            
             const metaHtml = isOpen
                 ? `<div class="advice-meta">
                        <span>仓位: ${advice.position_suggestion || '-'}</span>
@@ -613,7 +891,7 @@
                    </div>
                    ${leverageHtml}`
                 : '';
-
+            
             return `
                 <div class="advice-box">
                     <div class="advice-header">
@@ -627,20 +905,20 @@
                 </div>
             `;
         }
-
+        
         function renderData(data) {
             const container = document.getElementById('symbolsContainer');
             let html = '';
-
+            
             for (const [symbol, symbolData] of Object.entries(data.symbols)) {
                 const firstInterval = Object.values(symbolData.intervals)[0];
                 const price = firstInterval.current_price;
                 const change = firstInterval.stats_24h?.price_change_percent || 0;
                 const changeClass = change >= 0 ? 'up' : 'down';
                 const changeSign = change >= 0 ? '+' : '';
-
+                
                 html += `
-                    <div class="symbol-card">
+                    <div class="symbol-card" id="card-${symbol}">
                         <div class="symbol-header">
                             <span class="symbol-name">${symbol.replace('USDT', '/USDT')}</span>
                             <div>
@@ -648,42 +926,40 @@
                                 <span class="price-change ${changeClass}">${changeSign}${change.toFixed(2)}%</span>
                             </div>
                         </div>
-
                         <div class="intervals-grid">
                 `;
-
+                
                 for (const [interval, iData] of sortIntervals(symbolData.intervals)) {
                     const pred = iData.prediction;
                     const dirClass = getDirectionClass(pred.direction);
                     html += `
-                        <div class="interval-card">
+                        <div class="interval-card" data-tooltip="confidence">
                             <div class="interval-name">${interval}</div>
                             <div class="interval-direction direction-${dirClass}">${pred.direction}</div>
-                            <div class="interval-score">评分: ${pred.score} (${pred.volume_weight.toFixed(1)}x)</div>
+                            <div class="interval-score" data-tooltip="score">评分: ${pred.score} (${pred.volume_weight.toFixed(1)}x)</div>
                             <div class="interval-meta">置信度: ${pred.confidence}</div>
                         </div>
                     `;
                 }
-
+                
                 const res = symbolData.resonance;
                 const resClass = getDirectionClass(res.signal);
                 const confClass = getConfidenceClass(res.confidence);
-
+                
                 html += `
                         </div>
-                        <div class="resonance-box">
+                        <div class="resonance-box" data-tooltip="resonance">
                             <div class="resonance-title">多周期共振分析</div>
                             <div class="resonance-level">${res.resonance_level}</div>
                             <div class="resonance-signal ${resClass}">${res.signal}</div>
                             <div><span class="resonance-confidence confidence-${confClass}">置信度: ${res.confidence}</span></div>
                         </div>
                 `;
-
-                // 显示周期切换Tab和交易建议
+                
                 const adviceIntervals = ['5m', '30m', '1h', '4h', '1d'];
                 const symbolId = symbol.replace(/[^a-zA-Z0-9]/g, '');
                 const selectedInterval = getSelectedInterval(symbolId);
-
+                
                 html += `<div class="advice-tabs">`;
                 for (const intv of adviceIntervals) {
                     const hasAdvice = symbolData.intervals[intv]?.trading_advice;
@@ -693,8 +969,7 @@
                                    data-symbol="${symbolId}" data-interval="${intv}">${intv}</span>`;
                 }
                 html += `</div>`;
-
-                // 渲染所有周期的建议，显示用户选择的周期
+                
                 for (const intv of adviceIntervals) {
                     const intvData = symbolData.intervals[intv];
                     if (intvData && intvData.trading_advice) {
@@ -704,40 +979,36 @@
                         html += `</div>`;
                     }
                 }
-
-                // 关闭 symbol-card div
+                
                 html += `</div>`;
             }
-
+            
             container.innerHTML = html;
-
-            // 绑定Tab切换事件
             bindAdviceTabs();
+            
+            // 重新绑定tooltip
+            if (window.tooltipManager) {
+                window.tooltipManager.setupTooltips();
+            }
         }
-
+        
         function bindAdviceTabs() {
             document.querySelectorAll('.advice-tab').forEach(tab => {
                 tab.addEventListener('click', function() {
                     const symbol = this.dataset.symbol;
                     const interval = this.dataset.interval;
-
-                    // 保存用户选择到 localStorage
                     setSelectedInterval(symbol, interval);
-
-                    // 切换Tab active状态
                     document.querySelectorAll(`.advice-tab[data-symbol="${symbol}"]`).forEach(t => {
                         t.classList.remove('active');
                     });
                     this.classList.add('active');
-
-                    // 切换内容显示
                     document.querySelectorAll(`.advice-content[data-symbol="${symbol}"]`).forEach(content => {
                         content.style.display = content.dataset.interval === interval ? '' : 'none';
                     });
                 });
             });
         }
-
+        
         function getFngClass(value) {
             if (value <= 24) return 'extreme-fear';
             if (value <= 44) return 'fear';
@@ -745,10 +1016,9 @@
             if (value <= 75) return 'greed';
             return 'extreme-greed';
         }
-
+        
         function renderFearGreed(data) {
             const section = document.getElementById('fngSection');
-
             if (!data) {
                 section.innerHTML = `
                     <div class="fng-card">
@@ -757,10 +1027,10 @@
                 `;
                 return;
             }
-
+            
             const fngClass = getFngClass(data.value);
             const barPosition = data.value + '%';
-
+            
             section.innerHTML = `
                 <div class="fng-card">
                     <div class="fng-content">
@@ -806,7 +1076,7 @@
                 </div>
             `;
         }
-
+        
         async function fetchFearGreed() {
             try {
                 const response = await fetch('/api/fear-greed');
@@ -818,16 +1088,16 @@
                 console.error('获取恐惧贪婪指数失败:', error);
             }
         }
-
+        
         async function fetchData() {
             const status = document.getElementById('status');
             status.textContent = '刷新中';
             status.className = 'status loading';
-
+            
             try {
                 const response = await fetch('/api/analysis');
                 const result = await response.json();
-
+                
                 if (result.success) {
                     renderData(result.data);
                     document.getElementById('updateTime').textContent = '更新于 ' + result.data.timestamp;
@@ -842,14 +1112,25 @@
                 console.error('获取数据失败:', error);
             }
         }
-
-        // 初始化加载
-        fetchData();
-        fetchFearGreed();
-
-        // 定时刷新
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initLanguageSwitcher();
+            
+            // 如果有i18n，翻译页面
+            if (window.i18n) {
+                window.i18n.translatePage();
+            }
+            
+            fetchData();
+            fetchFearGreed();
+            
+            // 检查首次访问
+            checkFirstVisit();
+        });
+        
         setInterval(fetchData, refreshInterval);
-        setInterval(fetchFearGreed, refreshInterval * 5);  // 恐惧贪婪指数5分钟更新一次
+        setInterval(fetchFearGreed, refreshInterval * 5);
     </script>
 </body>
 </html>

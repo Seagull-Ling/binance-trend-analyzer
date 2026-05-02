@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>K线图表 - 币安趋势分析</title>
+    <title data-i18n="chart_title">K线图表 - 币安趋势分析</title>
+    <link rel="stylesheet" href="/static/css/tutorial.css">
     <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -20,6 +21,13 @@
             padding: 15px 20px;
             background: rgba(255,255,255,0.05);
             border-bottom: 1px solid rgba(255,255,255,0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
         }
         .header h1 {
             font-size: 20px;
@@ -31,6 +39,93 @@
             font-size: 14px;
         }
         .header a:hover { color: #fff; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .lang-switcher {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+        .lang-switcher:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(74,144,217,0.3);
+        }
+        .lang-flag { font-size: 14px; }
+        .lang-label { font-size: 12px; color: #aaa; }
+        .lang-switcher:hover .lang-label { color: #fff; }
+        .lang-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: linear-gradient(145deg, #2a2a4a 0%, #1e1e3a 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 8px 0;
+            min-width: 140px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        .lang-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .lang-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .lang-option:hover { background: rgba(255,255,255,0.05); }
+        .lang-option.active { background: rgba(74,144,217,0.15); }
+        .lang-option .lang-flag { font-size: 16px; }
+        .lang-option .lang-text { font-size: 13px; color: #ccc; }
+        .lang-option.active .lang-text { color: #4a90d9; font-weight: 500; }
+        .lang-option .lang-check {
+            margin-left: auto;
+            color: #4a90d9;
+            font-size: 12px;
+            opacity: 0;
+        }
+        .lang-option.active .lang-check { opacity: 1; }
+        .tutorial-btn-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            background: linear-gradient(135deg, rgba(74,144,217,0.15), rgba(102,126,234,0.1));
+            border: 1px solid rgba(74,144,217,0.25);
+            border-radius: 20px;
+            color: #4a90d9;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tutorial-btn-entry:hover {
+            background: linear-gradient(135deg, rgba(74,144,217,0.25), rgba(102,126,234,0.2));
+            border-color: rgba(74,144,217,0.4);
+            transform: translateY(-1px);
+        }
+        .tutorial-btn-entry .icon { font-size: 14px; }
 
         .controls {
             display: flex;
@@ -39,6 +134,7 @@
             background: rgba(255,255,255,0.03);
             border-bottom: 1px solid rgba(255,255,255,0.1);
             flex-wrap: wrap;
+            align-items: center;
         }
         .control-group {
             display: flex;
@@ -76,13 +172,144 @@
             color: #fff;
         }
         .toggle-btn:hover { border-color: #4a90d9; }
+        
+        .toggle-btn.view-3d.active {
+            background: linear-gradient(135deg, rgba(155,89,182,0.3), rgba(142,68,173,0.3));
+            border-color: #9b59b6;
+        }
 
         .chart-container {
             display: flex;
-            height: calc(100vh - 130px);
+            height: calc(100vh - 160px);
         }
         #chart {
             flex: 1;
+        }
+        
+        /* 3D视图容器 */
+        #view-3d-container {
+            display: none;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #view-3d-container.active {
+            display: block;
+        }
+        
+        #chart-container-2d {
+            flex: 1;
+        }
+        
+        #chart-container-2d.hidden {
+            display: none;
+        }
+        
+        /* 3D CSS K线 */
+        .canvas-3d-wrapper {
+            width: 100%;
+            height: 100%;
+            perspective: 1200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .kline-3d-container {
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            position: relative;
+        }
+        
+        .kline-3d {
+            position: absolute;
+            transform-style: preserve-3d;
+        }
+        
+        .kline-3d-body {
+            position: absolute;
+            transform-style: preserve-3d;
+        }
+        
+        .kline-3d-face {
+            position: absolute;
+            backface-visibility: hidden;
+        }
+        
+        .dimension-controls {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        
+        .dimension-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #aaa;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .dimension-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+        
+        .dimension-btn.active {
+            background: rgba(74,144,217,0.3);
+            border-color: #4a90d9;
+            color: #fff;
+        }
+        
+        .view-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+        
+        .view-control-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #aaa;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .view-control-btn:hover {
+            background: rgba(74,144,217,0.3);
+            color: #fff;
+        }
+        
+        .view-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #888;
+            z-index: 10;
         }
 
         .info-panel {
@@ -127,7 +354,6 @@
         .pattern-tag.bearish { background: rgba(255,107,107,0.2); color: #ff6b6b; }
         .pattern-tag.neutral { background: rgba(255,255,255,0.1); color: #888; }
 
-        /* 悬浮提示卡片 */
         .pattern-tooltip {
             position: fixed;
             background: linear-gradient(135deg, #2a2a4a 0%, #1e1e3a 100%);
@@ -155,27 +381,16 @@
             padding-bottom: 8px;
             border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .pattern-tooltip .tooltip-icon {
-            font-size: 18px;
-        }
-        .pattern-tooltip .tooltip-title {
-            font-size: 14px;
-            font-weight: 600;
-        }
+        .pattern-tooltip .tooltip-icon { font-size: 18px; }
+        .pattern-tooltip .tooltip-title { font-size: 14px; font-weight: 600; }
         .pattern-tooltip .tooltip-type {
             font-size: 11px;
             padding: 2px 8px;
             border-radius: 10px;
             margin-left: auto;
         }
-        .pattern-tooltip .tooltip-type.bullish {
-            background: rgba(0,212,170,0.2);
-            color: #00d4aa;
-        }
-        .pattern-tooltip .tooltip-type.bearish {
-            background: rgba(255,107,107,0.2);
-            color: #ff6b6b;
-        }
+        .pattern-tooltip .tooltip-type.bullish { background: rgba(0,212,170,0.2); color: #00d4aa; }
+        .pattern-tooltip .tooltip-type.bearish { background: rgba(255,107,107,0.2); color: #ff6b6b; }
         .pattern-tooltip .tooltip-desc {
             font-size: 13px;
             line-height: 1.5;
@@ -189,9 +404,7 @@
             align-items: center;
             gap: 6px;
         }
-        .pattern-tooltip .tooltip-signal::before {
-            content: '💡';
-        }
+        .pattern-tooltip .tooltip-signal::before { content: '💡'; }
 
         .level-item {
             display: flex;
@@ -220,13 +433,40 @@
 </head>
 <body>
     <div class="header">
-        <h1>K线图表分析</h1>
-        <a href="/">返回趋势面板</a>
+        <div class="header-left">
+            <h1 data-i18n="chart_title">K线图表分析</h1>
+            <div style="display:flex;gap:15px;">
+                <a href="/" data-i18n="nav_trend">趋势分析</a>
+                <a href="/accuracy" data-i18n="nav_accuracy">准确率统计</a>
+                <a href="/heatmap" data-i18n="nav_heatmap">热力图仪表盘</a>
+            </div>
+        </div>
+        <div class="header-right">
+            <button class="tutorial-btn-entry" onclick="startTutorial()">
+                <span class="icon">📚</span> <span data-i18n="nav_tutorial">新手教程</span>
+            </button>
+            <div class="lang-switcher" id="langSwitcher">
+                <span class="lang-flag" id="langFlag">🇨🇳</span>
+                <span class="lang-label" id="langLabel">中文</span>
+                <div class="lang-dropdown" id="langDropdown">
+                    <div class="lang-option active" data-lang="zh">
+                        <span class="lang-flag">🇨🇳</span>
+                        <span class="lang-text">中文</span>
+                        <span class="lang-check">✓</span>
+                    </div>
+                    <div class="lang-option" data-lang="en">
+                        <span class="lang-flag">🇺🇸</span>
+                        <span class="lang-text">English</span>
+                        <span class="lang-check">✓</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>交易对:</label>
+            <label data-i18n="chart_symbol">交易对:</label>
             <select id="symbolSelect">
                 {% for symbol in symbols %}
                 <option value="{{ symbol }}">{{ symbol }}</option>
@@ -234,7 +474,7 @@
             </select>
         </div>
         <div class="control-group">
-            <label>周期:</label>
+            <label data-i18n="chart_interval">周期:</label>
             <select id="intervalSelect">
                 {% for interval in intervals %}
                 <option value="{{ interval }}">{{ interval }}</option>
@@ -242,50 +482,84 @@
             </select>
         </div>
         <div class="control-group">
-            <button class="toggle-btn active" data-indicator="ma">MA</button>
-            <button class="toggle-btn" data-indicator="boll">布林带</button>
-            <button class="toggle-btn active" data-indicator="volume">成交量</button>
-            <button class="toggle-btn active" data-indicator="patterns">形态标记</button>
-            <button class="toggle-btn active" data-indicator="sr">支撑阻力</button>
+            <button class="toggle-btn active" data-indicator="ma" data-i18n="chart_ma">MA</button>
+            <button class="toggle-btn" data-indicator="boll" data-i18n="chart_boll">布林带</button>
+            <button class="toggle-btn active" data-indicator="volume" data-i18n="chart_volume">成交量</button>
+            <button class="toggle-btn active" data-indicator="patterns" data-i18n="chart_patterns">形态标记</button>
+            <button class="toggle-btn active" data-indicator="sr" data-i18n="chart_sr">支撑阻力</button>
+        </div>
+        <div class="control-group">
+            <button class="toggle-btn view-3d" id="view3dBtn" data-indicator="3d">
+                🎨 <span data-i18n="view_3d">3D视图</span>
+            </button>
         </div>
     </div>
 
-    <!-- 悬浮提示卡片 -->
     <div class="pattern-tooltip" id="patternTooltip"></div>
 
     <div class="chart-container">
-        <div id="chart">
-            <div class="loading">加载中...</div>
+        <div id="chart-container-2d">
+            <div id="chart">
+                <div class="loading">加载中...</div>
+            </div>
         </div>
+        
+        <div id="view-3d-container">
+            <div class="dimension-controls">
+                <button class="dimension-btn active" data-dimension="combined">综合视图</button>
+                <button class="dimension-btn" data-dimension="time">时间维度</button>
+                <button class="dimension-btn" data-dimension="price">价格维度</button>
+                <button class="dimension-btn" data-dimension="volume">成交量维度</button>
+            </div>
+            <div class="canvas-3d-wrapper" id="canvas3dWrapper">
+                <div class="kline-3d-container" id="kline3dContainer">
+                </div>
+            </div>
+            <div class="view-controls">
+                <button class="view-control-btn" id="rotateUp">↑</button>
+                <button class="view-control-btn" id="rotateDown">↓</button>
+                <button class="view-control-btn" id="rotateLeft">←</button>
+                <button class="view-control-btn" id="rotateRight">→</button>
+                <button class="view-control-btn" id="resetView">⟲</button>
+            </div>
+            <div class="view-hint">
+                拖拽旋转 | 滚轮缩放 | 或使用右侧按钮
+            </div>
+        </div>
+
         <div class="info-panel">
             <div class="info-section">
-                <h3>当前信息</h3>
+                <h3 data-i18n="info_current">当前信息</h3>
                 <div class="info-item">
-                    <span class="label">价格</span>
+                    <span class="label" data-i18n="info_price">价格</span>
                     <span class="value" id="currentPrice">-</span>
                 </div>
                 <div class="info-item">
-                    <span class="label">24h涨跌</span>
+                    <span class="label" data-i18n="info_24h_change">24h涨跌</span>
                     <span class="value" id="priceChange">-</span>
                 </div>
             </div>
 
             <div class="info-section">
-                <h3>K线形态</h3>
+                <h3 data-i18n="info_patterns">K线形态</h3>
                 <div id="patternsList">-</div>
             </div>
 
-            <div class="info-section">
-                <h3>支撑位</h3>
+            <div class="info-section" data-tooltip="support">
+                <h3 data-i18n="info_supports">支撑位</h3>
                 <div id="supportsList">-</div>
             </div>
 
-            <div class="info-section">
-                <h3>阻力位</h3>
+            <div class="info-section" data-tooltip="resistance">
+                <h3 data-i18n="info_resistances">阻力位</h3>
                 <div id="resistancesList">-</div>
             </div>
         </div>
     </div>
+
+    <script src="/static/js/i18n/translations.js"></script>
+    <script src="/static/js/tutorial/tutorial.js"></script>
+    <script src="/static/js/tooltip/tooltip-manager.js"></script>
 
     <script>
         let chart = null;
@@ -295,6 +569,116 @@
         let bollSeries = { upper: null, middle: null, lower: null };
         let srLines = [];
         let markers = [];
+        let currentKlineData = null;
+        
+        // 3D视图相关
+        let is3DView = false;
+        let rotationX = -20;
+        let rotationY = -30;
+        let zoomScale = 1;
+        let currentDimension = 'combined';
+        
+        // 多语言切换
+        function initLanguageSwitcher() {
+            const langSwitcher = document.getElementById('langSwitcher');
+            const langDropdown = document.getElementById('langDropdown');
+            
+            const savedLang = localStorage.getItem('language') || 'zh';
+            setLanguageUI(savedLang);
+            
+            langSwitcher.addEventListener('click', (e) => {
+                e.stopPropagation();
+                langDropdown.classList.toggle('show');
+            });
+            
+            document.querySelectorAll('.lang-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const lang = option.dataset.lang;
+                    if (window.i18n) {
+                        window.i18n.setLanguage(lang);
+                        window.i18n.translatePage();
+                    }
+                    setLanguageUI(lang);
+                    langDropdown.classList.remove('show');
+                });
+            });
+            
+            document.addEventListener('click', () => {
+                langDropdown.classList.remove('show');
+            });
+        }
+        
+        function setLanguageUI(lang) {
+            const langFlag = document.getElementById('langFlag');
+            const langLabel = document.getElementById('langLabel');
+            
+            if (lang === 'en') {
+                langFlag.textContent = '🇺🇸';
+                langLabel.textContent = 'English';
+                document.documentElement.lang = 'en';
+            } else {
+                langFlag.textContent = '🇨🇳';
+                langLabel.textContent = '中文';
+                document.documentElement.lang = 'zh-CN';
+            }
+            
+            document.querySelectorAll('.lang-option').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.lang === lang);
+            });
+            
+            localStorage.setItem('language', lang);
+        }
+        
+        // 教程
+        function startTutorial() {
+            if (window.InteractiveTutorial) {
+                const tutorial = new InteractiveTutorial();
+                const steps = [
+                    {
+                        id: 'welcome',
+                        title: 'K线图表教程',
+                        description: '欢迎使用专业K线图表！这里支持多种技术分析工具。',
+                        highlight: null,
+                        position: 'center'
+                    },
+                    {
+                        id: 'controls',
+                        title: '控制面板',
+                        description: '使用顶部控制栏选择交易对、时间周期，以及切换各种技术指标显示。',
+                        highlight: '.controls',
+                        position: 'bottom',
+                        highlightNote: '可以同时显示MA均线、布林带、成交量等'
+                    },
+                    {
+                        id: '3dview',
+                        title: '3D视图模式',
+                        description: '点击"3D视图"按钮可以切换到3D K线展示，支持旋转、缩放和多维度观察。',
+                        highlight: '#view3dBtn',
+                        position: 'bottom',
+                        highlightNote: '体验沉浸式的K线可视化'
+                    },
+                    {
+                        id: 'chart-area',
+                        title: 'K线图',
+                        description: '这是主图表区域。使用鼠标滚轮缩放，拖拽平移。十字光标显示详细价格信息。',
+                        highlight: '#chart',
+                        position: 'right',
+                        highlightNote: '绿色K线 = 上涨，红色K线 = 下跌'
+                    },
+                    {
+                        id: 'info-panel',
+                        title: '信息面板',
+                        description: '右侧面板显示当前价格、识别到的K线形态、支撑位和阻力位。',
+                        highlight: '.info-panel',
+                        position: 'left',
+                        highlightNote: '鼠标悬停在形态标签上可查看详细说明'
+                    }
+                ];
+                tutorial.initSteps(steps);
+                tutorial.start();
+            }
+        }
 
         const indicators = {
             ma: true,
@@ -304,144 +688,29 @@
             sr: true
         };
 
-        // K线形态说明字典
         const patternDescriptions = {
-            '锤子线': {
-                icon: '🔨',
-                type: 'bullish',
-                typeName: '看涨反转',
-                desc: '下影线很长（至少为实体的2倍），上影线很短或没有。出现在下跌趋势末端，表示买方开始入场。',
-                signal: '考虑在确认后做多，止损设在锤子线低点下方'
-            },
-            '倒锤子线': {
-                icon: '🔨',
-                type: 'bullish',
-                typeName: '看涨反转',
-                desc: '上影线很长（至少为实体的2倍），下影线很短或没有。出现在下跌趋势末端，表示空头力量衰竭。',
-                signal: '需要下一根阳线确认，之后可考虑做多'
-            },
-            '上吊线': {
-                icon: '☠️',
-                type: 'bearish',
-                typeName: '看跌反转',
-                desc: '形态与锤子线相同，但出现在上涨趋势顶部。表示卖压开始增加，买方力量减弱。',
-                signal: '警惕趋势反转，考虑减仓或止盈'
-            },
-            '射击之星': {
-                icon: '⭐',
-                type: 'bearish',
-                typeName: '看跌反转',
-                desc: '上影线很长，实体小，下影线很短。出现在上涨趋势顶部，表示价格冲高后遭到抛售。',
-                signal: '强烈的顶部信号，考虑做空或止盈'
-            },
-            '十字星': {
-                icon: '✚',
-                type: 'neutral',
-                typeName: '犹豫信号',
-                desc: '开盘价与收盘价几乎相等，形成十字形。表示多空双方力量均衡，市场犹豫不决。',
-                signal: '关注后续K线方向，可能预示趋势转变'
-            },
-            '长腿十字星': {
-                icon: '✚',
-                type: 'neutral',
-                typeName: '强犹豫信号',
-                desc: '上下影线都很长的十字星。表示盘中剧烈波动，但最终多空平衡，市场方向不明。',
-                signal: '高度不确定性，等待明确方向再操作'
-            },
-            '蜻蜓十字星': {
-                icon: '🪰',
-                type: 'bullish',
-                typeName: '潜在看涨',
-                desc: '只有下影线的十字星（T字形）。表示价格下探后被拉回，买方力量较强。',
-                signal: '出现在底部时看涨信号较强'
-            },
-            '墓碑十字星': {
-                icon: '🪦',
-                type: 'bearish',
-                typeName: '潜在看跌',
-                desc: '只有上影线的十字星（倒T字形）。表示价格冲高后被打压，卖方力量较强。',
-                signal: '出现在顶部时看跌信号较强'
-            },
-            '看涨吞没': {
-                icon: '🟢',
-                type: 'bullish',
-                typeName: '强看涨反转',
-                desc: '大阳线完全吞没前一根阴线的实体。表示买方力量强势接管，是强烈的反转信号。',
-                signal: '重要的底部反转信号，可在确认后积极做多'
-            },
-            '看跌吞没': {
-                icon: '🔴',
-                type: 'bearish',
-                typeName: '强看跌反转',
-                desc: '大阴线完全吞没前一根阳线的实体。表示卖方力量强势接管，是强烈的反转信号。',
-                signal: '重要的顶部反转信号，应考虑止盈或做空'
-            },
-            '乌云盖顶': {
-                icon: '☁️',
-                type: 'bearish',
-                typeName: '看跌反转',
-                desc: '阴线开盘高于前阳线最高价，收盘深入前阳线实体中部以下。表示上涨动能减弱。',
-                signal: '顶部警告信号，考虑减仓'
-            },
-            '刺透形态': {
-                icon: '🗡️',
-                type: 'bullish',
-                typeName: '看涨反转',
-                desc: '阳线开盘低于前阴线最低价，收盘突破前阴线实体中部以上。表示下跌动能减弱。',
-                signal: '底部反转信号，可考虑试探性做多'
-            },
-            '早晨之星': {
-                icon: '🌅',
-                type: 'bullish',
-                typeName: '强看涨反转',
-                desc: '三根K线组合：大阴线 + 小实体（缺口向下）+ 大阳线。是经典的底部反转形态。',
-                signal: '可靠的做多信号，尤其在重要支撑位附近'
-            },
-            '黄昏之星': {
-                icon: '🌆',
-                type: 'bearish',
-                typeName: '强看跌反转',
-                desc: '三根K线组合：大阳线 + 小实体（缺口向上）+ 大阴线。是经典的顶部反转形态。',
-                signal: '可靠的卖出信号，尤其在重要阻力位附近'
-            },
-            '三只白兵': {
-                icon: '📈',
-                type: 'bullish',
-                typeName: '趋势确认',
-                desc: '连续三根阳线，每根都创新高且收盘在高位附近。表示强劲的上涨动能。',
-                signal: '趋势延续信号，可顺势做多'
-            },
-            '三只黑鸦': {
-                icon: '📉',
-                type: 'bearish',
-                typeName: '趋势确认',
-                desc: '连续三根阴线，每根都创新低且收盘在低位附近。表示强劲的下跌动能。',
-                signal: '趋势延续信号，应回避做多'
-            },
-            '大阳线': {
-                icon: '🟩',
-                type: 'bullish',
-                typeName: '强势信号',
-                desc: '实体很长的阳线，表示买方完全主导市场，价格大幅上涨。',
-                signal: '强势上涨信号，但注意追高风险'
-            },
-            '大阴线': {
-                icon: '🟥',
-                type: 'bearish',
-                typeName: '弱势信号',
-                desc: '实体很长的阴线，表示卖方完全主导市场，价格大幅下跌。',
-                signal: '强势下跌信号，回避做多'
-            }
+            '锤子线': { icon: '🔨', type: 'bullish', typeName: '看涨反转', desc: '下影线很长（至少为实体的2倍），上影线很短或没有。出现在下跌趋势末端，表示买方开始入场。', signal: '考虑在确认后做多，止损设在锤子线低点下方' },
+            '倒锤子线': { icon: '🔨', type: 'bullish', typeName: '看涨反转', desc: '上影线很长（至少为实体的2倍），下影线很短或没有。出现在下跌趋势末端，表示空头力量衰竭。', signal: '需要下一根阳线确认，之后可考虑做多' },
+            '上吊线': { icon: '☠️', type: 'bearish', typeName: '看跌反转', desc: '形态与锤子线相同，但出现在上涨趋势顶部。表示卖压开始增加，买方力量减弱。', signal: '警惕趋势反转，考虑减仓或止盈' },
+            '射击之星': { icon: '⭐', type: 'bearish', typeName: '看跌反转', desc: '上影线很长，实体小，下影线很短。出现在上涨趋势顶部，表示价格冲高后遭到抛售。', signal: '强烈的顶部信号，考虑做空或止盈' },
+            '十字星': { icon: '✚', type: 'neutral', typeName: '犹豫信号', desc: '开盘价与收盘价几乎相等，形成十字形。表示多空双方力量均衡，市场犹豫不决。', signal: '关注后续K线方向，可能预示趋势转变' },
+            '长腿十字星': { icon: '✚', type: 'neutral', typeName: '强犹豫信号', desc: '上下影线都很长的十字星。表示盘中剧烈波动，但最终多空平衡，市场方向不明。', signal: '高度不确定性，等待明确方向再操作' },
+            '看涨吞没': { icon: '🟢', type: 'bullish', typeName: '强看涨反转', desc: '大阳线完全吞没前一根阴线的实体。表示买方力量强势接管，是强烈的反转信号。', signal: '重要的底部反转信号，可在确认后积极做多' },
+            '看跌吞没': { icon: '🔴', type: 'bearish', typeName: '强看跌反转', desc: '大阴线完全吞没前一根阳线的实体。表示卖方力量强势接管，是强烈的反转信号。', signal: '重要的顶部反转信号，应考虑止盈或做空' },
+            '早晨之星': { icon: '🌅', type: 'bullish', typeName: '强看涨反转', desc: '三根K线组合：大阴线 + 小实体 + 大阳线。是经典的底部反转形态。', signal: '可靠的做多信号，尤其在重要支撑位附近' },
+            '黄昏之星': { icon: '🌆', type: 'bearish', typeName: '强看跌反转', desc: '三根K线组合：大阳线 + 小实体 + 大阴线。是经典的顶部反转形态。', signal: '可靠的卖出信号，尤其在重要阻力位附近' },
+            '三只白兵': { icon: '📈', type: 'bullish', typeName: '趋势确认', desc: '连续三根阳线，每根都创新高且收盘在高位附近。表示强劲的上涨动能。', signal: '趋势延续信号，可顺势做多' },
+            '三只黑鸦': { icon: '📉', type: 'bearish', typeName: '趋势确认', desc: '连续三根阴线，每根都创新低且收盘在低位附近。表示强劲的下跌动能。', signal: '趋势延续信号，应回避做多' },
+            '大阳线': { icon: '🟩', type: 'bullish', typeName: '强势信号', desc: '实体很长的阳线，表示买方完全主导市场，价格大幅上涨。', signal: '强势上涨信号，但注意追高风险' },
+            '大阴线': { icon: '🟥', type: 'bearish', typeName: '弱势信号', desc: '实体很长的阴线，表示卖方完全主导市场，价格大幅下跌。', signal: '强势下跌信号，回避做多' }
         };
 
-        // 提示卡片逻辑
         const tooltip = document.getElementById('patternTooltip');
         let tooltipTimeout = null;
 
         function showTooltip(patternName, event) {
             const info = patternDescriptions[patternName];
             if (!info) return;
-
             tooltip.innerHTML = `
                 <div class="tooltip-header">
                     <span class="tooltip-icon">${info.icon}</span>
@@ -451,21 +720,11 @@
                 <div class="tooltip-desc">${info.desc}</div>
                 <div class="tooltip-signal">${info.signal}</div>
             `;
-
-            // 计算位置
             const rect = event.target.getBoundingClientRect();
             let left = rect.left;
             let top = rect.bottom + 8;
-
-            // 防止超出屏幕右边
-            if (left + 300 > window.innerWidth) {
-                left = window.innerWidth - 310;
-            }
-            // 防止超出屏幕底部
-            if (top + 200 > window.innerHeight) {
-                top = rect.top - 180;
-            }
-
+            if (left + 300 > window.innerWidth) left = window.innerWidth - 310;
+            if (top + 200 > window.innerHeight) top = rect.top - 180;
             tooltip.style.left = left + 'px';
             tooltip.style.top = top + 'px';
             tooltip.classList.add('visible');
@@ -512,7 +771,6 @@
                 },
             });
 
-            // K线
             candlestickSeries = chart.addCandlestickSeries({
                 upColor: '#00d4aa',
                 downColor: '#ff6b6b',
@@ -522,7 +780,6 @@
                 wickDownColor: '#ff6b6b',
             });
 
-            // 成交量
             volumeSeries = chart.addHistogramSeries({
                 color: '#4a90d9',
                 priceFormat: { type: 'volume' },
@@ -530,12 +787,10 @@
                 scaleMargins: { top: 0.85, bottom: 0 },
             });
 
-            // MA线
             maSeries.ma7 = chart.addLineSeries({ color: '#f0b90b', lineWidth: 1, title: 'MA7' });
             maSeries.ma25 = chart.addLineSeries({ color: '#e91e63', lineWidth: 1, title: 'MA25' });
             maSeries.ma99 = chart.addLineSeries({ color: '#9c27b0', lineWidth: 1, title: 'MA99' });
 
-            // 布林带
             bollSeries.upper = chart.addLineSeries({ color: 'rgba(76,175,80,0.5)', lineWidth: 1 });
             bollSeries.middle = chart.addLineSeries({ color: 'rgba(76,175,80,0.8)', lineWidth: 1 });
             bollSeries.lower = chart.addLineSeries({ color: 'rgba(76,175,80,0.5)', lineWidth: 1 });
@@ -548,7 +803,7 @@
             const interval = document.getElementById('intervalSelect').value;
 
             try {
-                const response = await fetch(`/api/klines?symbol=${symbol}&interval=${interval}&limit=200`);
+                const response = await fetch(`/api/klines?symbol=${symbol}&interval=${interval}&limit=80`);
                 const result = await response.json();
 
                 if (!result.success) {
@@ -557,11 +812,10 @@
                 }
 
                 const data = result.data;
+                currentKlineData = data;
 
-                // 设置K线数据
                 candlestickSeries.setData(data.klines);
 
-                // 设置成交量
                 const volumeData = data.klines.map(k => ({
                     time: k.time,
                     value: k.volume,
@@ -569,17 +823,14 @@
                 }));
                 volumeSeries.setData(volumeData);
 
-                // 设置MA
                 maSeries.ma7.setData(data.ma.ma7);
                 maSeries.ma25.setData(data.ma.ma25);
                 maSeries.ma99.setData(data.ma.ma99);
 
-                // 设置布林带
                 bollSeries.upper.setData(data.boll.upper);
                 bollSeries.middle.setData(data.boll.middle);
                 bollSeries.lower.setData(data.boll.lower);
 
-                // 形态标记
                 markers = data.patterns.map(p => ({
                     time: p.time,
                     position: p.type === 'bearish' ? 'aboveBar' : 'belowBar',
@@ -591,35 +842,283 @@
                     candlestickSeries.setMarkers(markers);
                 }
 
-                // 更新支撑阻力位显示
                 updateSRLines(data.support_resistance);
-
-                // 更新信息面板
                 updateInfoPanel(data);
-
-                // 更新显示状态
                 updateIndicatorVisibility();
-
                 chart.timeScale().fitContent();
+                
+                if (is3DView) {
+                    render3DView(data);
+                }
             } catch (error) {
                 console.error('加载数据出错:', error);
             }
         }
 
+        // 3D视图渲染
+        function render3DView(data) {
+            const container = document.getElementById('kline3dContainer');
+            container.innerHTML = '';
+            
+            const klines = data.klines;
+            if (!klines || klines.length === 0) return;
+            
+            const showCount = Math.min(40, klines.length);
+            const startIdx = klines.length - showCount;
+            
+            const prices = klines.slice(startIdx).flatMap(k => [k.high, k.low]);
+            const minPrice = Math.min(...prices);
+            const maxPrice = Math.max(...prices);
+            const priceRange = maxPrice - minPrice || 1;
+            
+            const maxVolume = Math.max(...klines.slice(startIdx).map(k => k.volume));
+            
+            const candleWidth = 12;
+            const candleGap = 6;
+            const totalWidth = showCount * (candleWidth + candleGap);
+            const heightScale = 200 / priceRange;
+            
+            for (let i = 0; i < showCount; i++) {
+                const kline = klines[startIdx + i];
+                const isBullish = kline.close >= kline.open;
+                
+                const bodyTop = Math.max(kline.open, kline.close);
+                const bodyBottom = Math.min(kline.open, kline.close);
+                const bodyHeight = Math.max(1, (bodyTop - bodyBottom) * heightScale);
+                const wickTopHeight = (kline.high - bodyTop) * heightScale;
+                const wickBottomHeight = (bodyBottom - kline.low) * heightScale;
+                
+                const xPos = i * (candleWidth + candleGap) - totalWidth / 2;
+                const baseY = (maxPrice - kline.low) * heightScale - 100;
+                
+                const volumeRatio = kline.volume / maxVolume;
+                const depth = 6 + volumeRatio * 14;
+                
+                let color, colorDark, colorLight;
+                if (isBullish) {
+                    color = '#00d4aa';
+                    colorDark = '#00a080';
+                    colorLight = '#33e0c0';
+                } else {
+                    color = '#ff6b6b';
+                    colorDark = '#cc5555';
+                    colorLight = '#ff8888';
+                }
+                
+                // 成交量高度（3D深度）
+                let volumeColor;
+                if (currentDimension === 'volume') {
+                    const vColor = isBullish ? '#00d4aa' : '#ff6b6b';
+                    const opacity = 0.3 + volumeRatio * 0.7;
+                    volumeColor = vColor;
+                }
+                
+                const candleEl = document.createElement('div');
+                candleEl.className = 'kline-3d';
+                candleEl.style.transform = `translateX(${xPos}px) translateZ(${-depth/2}px)`;
+                
+                // 实体 - 3D立方体
+                const bodyEl = document.createElement('div');
+                bodyEl.className = 'kline-3d-body';
+                bodyEl.style.transform = `translateY(${-baseY - (kline.high - bodyTop) * heightScale - bodyHeight}px)`;
+                
+                // 前面
+                const frontFace = document.createElement('div');
+                frontFace.className = 'kline-3d-face';
+                frontFace.style.cssText = `
+                    width: ${candleWidth}px;
+                    height: ${bodyHeight}px;
+                    background: ${color};
+                    transform: translateZ(${depth/2}px);
+                    opacity: ${currentDimension === 'volume' ? 0.3 + volumeRatio * 0.7 : 1};
+                `;
+                
+                // 后面
+                const backFace = document.createElement('div');
+                backFace.className = 'kline-3d-face';
+                backFace.style.cssText = `
+                    width: ${candleWidth}px;
+                    height: ${bodyHeight}px;
+                    background: ${colorDark};
+                    transform: translateZ(${-depth/2}px) rotateY(180deg);
+                    opacity: ${currentDimension === 'volume' ? 0.3 + volumeRatio * 0.7 : 1};
+                `;
+                
+                // 左面
+                const leftFace = document.createElement('div');
+                leftFace.className = 'kline-3d-face';
+                leftFace.style.cssText = `
+                    width: ${depth}px;
+                    height: ${bodyHeight}px;
+                    background: ${colorDark};
+                    transform: translateX(${-depth/2}px) rotateY(-90deg);
+                    opacity: ${currentDimension === 'volume' ? 0.3 + volumeRatio * 0.7 : 1};
+                `;
+                
+                // 右面
+                const rightFace = document.createElement('div');
+                rightFace.className = 'kline-3d-face';
+                rightFace.style.cssText = `
+                    width: ${depth}px;
+                    height: ${bodyHeight}px;
+                    background: ${colorLight};
+                    transform: translateX(${candleWidth/2}px) rotateY(90deg);
+                    opacity: ${currentDimension === 'volume' ? 0.3 + volumeRatio * 0.7 : 1};
+                `;
+                
+                // 上影线
+                if (wickTopHeight > 0) {
+                    const wickTop = document.createElement('div');
+                    wickTop.className = 'kline-3d-face';
+                    const wickWidth = 2;
+                    wickTop.style.cssText = `
+                        width: ${wickWidth}px;
+                        height: ${wickTopHeight}px;
+                        background: ${color};
+                        position: absolute;
+                        left: ${(candleWidth - wickWidth) / 2}px;
+                        top: ${-wickTopHeight}px;
+                        transform: translateZ(${depth/2 - 3}px);
+                    `;
+                    bodyEl.appendChild(wickTop);
+                }
+                
+                // 下影线
+                if (wickBottomHeight > 0) {
+                    const wickBottom = document.createElement('div');
+                    wickBottom.className = 'kline-3d-face';
+                    const wickWidth = 2;
+                    wickBottom.style.cssText = `
+                        width: ${wickWidth}px;
+                        height: ${wickBottomHeight}px;
+                        background: ${color};
+                        position: absolute;
+                        left: ${(candleWidth - wickWidth) / 2}px;
+                        bottom: ${-wickBottomHeight}px;
+                        transform: translateZ(${depth/2 - 3}px);
+                    `;
+                    bodyEl.appendChild(wickBottom);
+                }
+                
+                bodyEl.appendChild(frontFace);
+                bodyEl.appendChild(backFace);
+                bodyEl.appendChild(leftFace);
+                bodyEl.appendChild(rightFace);
+                candleEl.appendChild(bodyEl);
+                container.appendChild(candleEl);
+            }
+            
+            update3DRotation();
+        }
+        
+        function update3DRotation() {
+            const container = document.getElementById('kline3dContainer');
+            container.style.transform = `rotateX(${rotationX}deg) rotateY(${rotationY}deg) scale(${zoomScale})`;
+        }
+        
+        function toggle3DView() {
+            is3DView = !is3DView;
+            const btn = document.getElementById('view3dBtn');
+            const container2d = document.getElementById('chart-container-2d');
+            const container3d = document.getElementById('view-3d-container');
+            
+            btn.classList.toggle('active', is3DView);
+            container2d.classList.toggle('hidden', is3DView);
+            container3d.classList.toggle('active', is3DView);
+            
+            if (is3DView && currentKlineData) {
+                render3DView(currentKlineData);
+                setup3DControls();
+            }
+        }
+        
+        function setup3DControls() {
+            const wrapper = document.getElementById('canvas3dWrapper');
+            const container = document.getElementById('kline3dContainer');
+            let isDragging = false;
+            let lastX, lastY;
+            
+            wrapper.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                wrapper.style.cursor = 'grabbing';
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - lastX;
+                const deltaY = e.clientY - lastY;
+                rotationY += deltaX * 0.5;
+                rotationX -= deltaY * 0.5;
+                rotationX = Math.max(-60, Math.min(30, rotationX));
+                update3DRotation();
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+            
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+                wrapper.style.cursor = 'grab';
+            });
+            
+            wrapper.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? -0.1 : 0.1;
+                zoomScale = Math.max(0.5, Math.min(2, zoomScale + delta));
+                update3DRotation();
+            });
+            
+            // 按钮控制
+            document.getElementById('rotateUp')?.addEventListener('click', () => {
+                rotationX = Math.max(-60, rotationX - 15);
+                update3DRotation();
+            });
+            
+            document.getElementById('rotateDown')?.addEventListener('click', () => {
+                rotationX = Math.min(30, rotationX + 15);
+                update3DRotation();
+            });
+            
+            document.getElementById('rotateLeft')?.addEventListener('click', () => {
+                rotationY -= 15;
+                update3DRotation();
+            });
+            
+            document.getElementById('rotateRight')?.addEventListener('click', () => {
+                rotationY += 15;
+                update3DRotation();
+            });
+            
+            document.getElementById('resetView')?.addEventListener('click', () => {
+                rotationX = -20;
+                rotationY = -30;
+                zoomScale = 1;
+                update3DRotation();
+            });
+            
+            // 维度切换
+            document.querySelectorAll('.dimension-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.dimension-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentDimension = btn.dataset.dimension;
+                    if (currentKlineData) {
+                        render3DView(currentKlineData);
+                    }
+                });
+            });
+            
+            wrapper.style.cursor = 'grab';
+        }
+
         function updateSRLines(sr) {
-            // 清除旧线
             srLines.forEach(line => {
                 try { chart.removePriceLine(line); } catch(e) {}
             });
             srLines = [];
-
             if (!indicators.sr) return;
 
-            const currentPrice = candlestickSeries.data && candlestickSeries.data().length > 0
-                ? candlestickSeries.data()[candlestickSeries.data().length - 1].close
-                : null;
-
-            // 绘制支撑位
             if (sr.supports) {
                 sr.supports.forEach(price => {
                     const line = candlestickSeries.createPriceLine({
@@ -633,8 +1132,6 @@
                     srLines.push(line);
                 });
             }
-
-            // 绘制阻力位
             if (sr.resistances) {
                 sr.resistances.forEach(price => {
                     const line = candlestickSeries.createPriceLine({
@@ -657,20 +1154,17 @@
                 document.getElementById('currentPrice').textContent = '$' + latest.close.toLocaleString();
             }
 
-            // 形态列表
             const patternsList = document.getElementById('patternsList');
             if (data.patterns.length > 0) {
                 const recentPatterns = data.patterns.slice(-5);
                 patternsList.innerHTML = recentPatterns.map(p =>
                     `<span class="pattern-tag ${p.type}">${p.pattern}</span>`
                 ).join('');
-                // 绑定悬浮提示事件
                 attachTooltipEvents();
             } else {
-                patternsList.innerHTML = '<span class="neutral">暂无形态</span>';
+                patternsList.innerHTML = '<span class="neutral" data-i18n="no_pattern">暂无形态</span>';
             }
 
-            // 支撑位列表
             const supportsList = document.getElementById('supportsList');
             const sr = data.support_resistance;
             if (sr.supports && sr.supports.length > 0) {
@@ -678,31 +1172,23 @@
                     `<div class="level-item support"><span>$${s.toLocaleString()}</span></div>`
                 ).join('');
             } else {
-                supportsList.innerHTML = '<span class="neutral">暂无</span>';
+                supportsList.innerHTML = '<span class="neutral" data-i18n="no_level">暂无</span>';
             }
 
-            // 阻力位列表
             const resistancesList = document.getElementById('resistancesList');
             if (sr.resistances && sr.resistances.length > 0) {
                 resistancesList.innerHTML = sr.resistances.map(r =>
                     `<div class="level-item resistance"><span>$${r.toLocaleString()}</span></div>`
                 ).join('');
             } else {
-                resistancesList.innerHTML = '<span class="neutral">暂无</span>';
+                resistancesList.innerHTML = '<span class="neutral" data-i18n="no_level">暂无</span>';
             }
         }
 
         function updateIndicatorVisibility() {
-            // MA
             Object.values(maSeries).forEach(s => s.applyOptions({ visible: indicators.ma }));
-
-            // 布林带
             Object.values(bollSeries).forEach(s => s.applyOptions({ visible: indicators.boll }));
-
-            // 成交量
             volumeSeries.applyOptions({ visible: indicators.volume });
-
-            // 形态标记
             if (indicators.patterns) {
                 candlestickSeries.setMarkers(markers);
             } else {
@@ -710,18 +1196,22 @@
             }
         }
 
-        // 事件监听
         document.getElementById('symbolSelect').addEventListener('change', loadData);
         document.getElementById('intervalSelect').addEventListener('change', loadData);
 
         document.querySelectorAll('.toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const indicator = btn.dataset.indicator;
+                
+                if (indicator === '3d') {
+                    toggle3DView();
+                    return;
+                }
+                
                 indicators[indicator] = !indicators[indicator];
                 btn.classList.toggle('active');
 
                 if (indicator === 'sr') {
-                    // 重新加载支撑阻力线
                     loadData();
                 } else {
                     updateIndicatorVisibility();
@@ -730,10 +1220,15 @@
         });
 
         // 初始化
-        initChart();
-        loadData();
+        document.addEventListener('DOMContentLoaded', () => {
+            initLanguageSwitcher();
+            if (window.i18n) {
+                window.i18n.translatePage();
+            }
+            initChart();
+            loadData();
+        });
 
-        // 响应窗口大小变化
         window.addEventListener('resize', () => {
             if (chart) {
                 chart.applyOptions({

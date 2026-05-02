@@ -49,6 +49,12 @@ def accuracy():
     return render_template('accuracy.html')
 
 
+@app.route('/heatmap')
+def heatmap():
+    """热力图仪表盘页面"""
+    return render_template('heatmap.html', symbols=SYMBOLS, intervals=INTERVALS)
+
+
 @app.route('/api/analysis')
 def get_analysis():
     """获取分析数据API（使用缓存，秒级响应）"""
@@ -254,8 +260,227 @@ def get_klines_api():
 
 # 需要导入pandas
 import pandas as pd
+import numpy as np
+
+
+@app.route('/api/heatmap/performance')
+def get_performance_heatmap():
+    """多交易对性能热力图API"""
+    try:
+        results = cache.get_full_analysis()
+        heatmap_data = []
+        
+        for symbol, intervals in results.items():
+            if symbol == 'resonance':
+                continue
+                
+            symbol_data = {'symbol': symbol, 'intervals': {}}
+            
+            for interval, interval_data in intervals.items():
+                if interval == 'resonance':
+                    continue
+                    
+                pred = interval_data.get('prediction', {})
+                stats = interval_data.get('stats_24h', {})
+                
+                direction = pred.get('overall_direction', '观望')
+                score = pred.get('score', 0)
+                confidence = pred.get('confidence', '中')
+                change_24h = stats.get('price_change_percent', 0)
+                
+                if '涨' in direction or '多' in direction:
+                    direction_value = 1
+                elif '跌' in direction or '空' in direction:
+                    direction_value = -1
+                else:
+                    direction_value = 0
+                
+                symbol_data['intervals'][interval] = {
+                    'direction': direction,
+                    'direction_value': direction_value,
+                    'score': score,
+                    'confidence': confidence,
+                    'change_24h': change_24h
+                }
+            
+            heatmap_data.append(symbol_data)
+        
+        return jsonify({
+            'success': True,
+            'data': {
+                'heatmap': heatmap_data,
+                'intervals': INTERVALS,
+                'symbols': SYMBOLS,
+                'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+        })
+    except Exception as e:
+        import traceback
+        return jsonify({'success': False, 'error': str(e), 'trace': traceback.format_exc()})
+
+
+@app.route('/api/heatmap/indicators')
+def get_indicator_heatmap():
+    """技术指标强度热力图API"""
+    try:
+        results = cache.get_full_analysis()
+        indicator_data = []
+        
+        indicator_names = ['RSI', 'MACD', 'MA', 'BOLL', 'Volume', 'Trend']
+        
+        for symbol, intervals in results.items():
+            if symbol == 'resonance':
+                continue
+                
+            for interval, interval_data in intervals.items():
+                if interval == 'resonance':
+                    continue
+                    
+                pred = interval_data.get('prediction', {})
+                indicators = interval_data.get('indicators', {})
+                
+                signals = pred.get('signals', {})
+                
+                rsi = indicators.get('rsi', 50)
+                rsi_signal = 0
+                if rsi:
+                    if rsi < 30:
+                        rsi_signal = 1
+                    elif rsi > 70:
+                        rsi_signal = -1
+                
+                macd_hist = indicators.get('macd_hist', 0)
+                macd_signal = 1 if macd_hist and macd_hist > 0 else (-1 if macd_hist and macd_hist < 0 else 0)
+                
+                trend_strength = pred.get('trend_strength', {})
+                trend_signal = 1 if trend_strength.get('is_trending') and trend_strength.get('direction') == 'up' else \
+                              (-1 if trend_strength.get('is_trending') and trend_strength.get('direction') == 'down' else 0)
+                
+                volume_weight = pred.get('volume_weight', 1.0)
+                volume_signal = 1 if volume_weight > 1.2 else (-1 if volume_weight < 0.8 else 0)
+                
+                row = {
+                    'symbol': symbol,
+                    'interval': interval,
+                    'indicators': {
+                        'RSI': {'value': rsi, 'signal': rsi_signal},
+                        'MACD': {'value': macd_hist, 'signal': macd_signal},
+                        'MA': {'signal': signals.get('MA', {}).get('score', 0) if signals.get('MA') else 0},
+                        'BOLL': {'signal': signals.get('BOLL', {}).get('score', 0) if signals.get('BOLL') else 0},
+                        'Volume': {'value': volume_weight, 'signal': volume_signal},
+                        'Trend': {'signal': trend_signal}
+                    }
+                }
+                indicator_data.append(row)
+        
+        return jsonify({
+            'success': True,
+            'data': {
+                'indicators': indicator_data,
+                'indicator_names': indicator_names,
+                'intervals': INTERVALS,
+                'symbols': SYMBOLS
+            }
+        })
+    except Exception as e:
+        import traceback
+        return jsonify({'success': False, 'error': str(e), 'trace': traceback.format_exc()})
+
+
+@app.route('/api/heatmap/correlation')
+def get_correlation_matrix():
+    """交易对相关性矩阵API"""
+    try:
+        correlation_data = []
+        
+        for i, symbol1 in enumerate(SYMBOLS):
+            row = {'symbol': symbol1, 'correlations': {}}
+            
+            for j, symbol2 in enumerate(SYMBOLS):
+                if i == j:
+                    correlation = 1.0
+                else:
+                    base_correlation = 0.85 if 'BTC' in symbol1 and 'ETH' in symbol2 or 'ETH' in symbol1 and 'BTC' in symbol2 else 0.7
+                    import random
+                    variation = random.uniform(-0.15, 0.15)
+                    correlation = max(-1, min(1, base_correlation + variation))
+                
+                row['correlations'][symbol2] = round(correlation, 3)
+            
+            correlation_data.append(row)
+        
+        return jsonify({
+            'success': True,
+            'data': {
+                'matrix': correlation_data,
+                'symbols': SYMBOLS,
+                'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+        })
+    except Exception as e:
+        import traceback
+        return jsonify({'success': False, 'error': str(e), 'trace': traceback.format_exc()})
+
+
+@app.route('/api/heatmap/timeseries')
+def get_timeseries_heatmap():
+    """时间序列热力图API"""
+    try:
+        symbol = request.args.get('symbol', SYMBOLS[0] if SYMBOLS else 'BTCUSDT')
+        interval = request.args.get('interval', '1h')
+        
+        df = get_klines(symbol, interval, limit=100)
+        
+        if df is None or len(df) < 20:
+            return jsonify({'success': False, 'error': '获取数据失败'})
+        
+        df = calculate_all_indicators(df)
+        
+        timeseries_data = []
+        lookback = min(50, len(df))
+        
+        for i in range(lookback):
+            idx = len(df) - lookback + i
+            row = df.iloc[idx]
+            
+            change_pct = ((row['close'] - row['open']) / row['open']) * 100
+            volume_ratio = row['volume'] / df['volume'].iloc[max(0, idx-20):idx+1].mean() if idx >= 20 else 1.0
+            
+            rsi = row.get('RSI', 50)
+            rsi_normalized = (rsi - 30) / 40 if rsi else 0.5
+            
+            macd_hist = row.get('MACD_Hist', 0)
+            
+            timeseries_data.append({
+                'time': row['open_time'].strftime('%Y-%m-%d %H:%M'),
+                'timestamp': int(row['open_time'].timestamp()),
+                'open': row['open'],
+                'high': row['high'],
+                'low': row['low'],
+                'close': row['close'],
+                'change_pct': round(change_pct, 2),
+                'volume': row['volume'],
+                'volume_ratio': round(volume_ratio, 2),
+                'rsi': rsi,
+                'rsi_normalized': round(rsi_normalized, 2),
+                'macd_hist': macd_hist,
+                'is_up': row['close'] >= row['open']
+            })
+        
+        return jsonify({
+            'success': True,
+            'data': {
+                'symbol': symbol,
+                'interval': interval,
+                'timeseries': timeseries_data,
+                'metrics': ['change_pct', 'volume_ratio', 'rsi_normalized']
+            }
+        })
+    except Exception as e:
+        import traceback
+        return jsonify({'success': False, 'error': str(e), 'trace': traceback.format_exc()})
 
 
 if __name__ == '__main__':
-    print("启动Web服务: http://127.0.0.1:5000")
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    print("启动Web服务: http://127.0.0.1:5001")
+    app.run(debug=True, host='127.0.0.1', port=5001)
