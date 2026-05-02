@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热力图仪表盘 - 币安趋势分析</title>
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 20px 0 30px;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header .nav {
+            margin-bottom: 10px;
+        }
+        .header .nav a {
+            color: #4a90d9;
+            text-decoration: none;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+        .header .nav a:hover { text-decoration: underline; }
+        .header .time { color: #888; font-size: 14px; }
+        .header .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .control-group label {
+            font-size: 13px;
+            color: #888;
+        }
+        select {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        select:focus { outline: none; border-color: #4a90d9; }
+        .toggle-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #888;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .toggle-btn.active {
+            background: rgba(74,144,217,0.3);
+            border-color: #4a90d9;
+            color: #fff;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        @media (max-width: 1200px) {
+            .grid-container { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-subtitle {
+            font-size: 12px;
+            color: #666;
+        }
+        /* 热力图表格样式 */
+        .heatmap-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .heatmap-table th,
+        .heatmap-table td {
+            padding: 12px 8px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .heatmap-table th {
+            background: rgba(255,255,255,0.05);
+            font-weight: 500;
+            font-size: 13px;
+            color: #aaa;
+        }
+        .heatmap-table td {
+            font-size: 13px;
+            font-weight: 500;
+            min-height: 50px;
+        }
+        .heatmap-table td:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .heatmap-cell {
+            cursor: pointer;
+        }
+        .heatmap-cell .cell-value {
+            display: block;
+            font-size: 12px;
+            margin-top: 4px;
+            color: rgba(255,255,255,0.8);
+        }
+        /* 性能热力图颜色 - 绿涨红跌 */
+        .perf-bullish-strong {
+            background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);
+            color: #fff;
+        }
+        .perf-bullish {
+            background: linear-gradient(135deg, rgba(0,212,170,0.6) 0%, rgba(0,184,148,0.6) 100%);
+            color: #fff;
+        }
+        .perf-bullish-slight {
+            background: linear-gradient(135deg, rgba(0,212,170,0.3) 0%, rgba(0,184,148,0.3) 100%);
+            color: #00d4aa;
+        }
+        .perf-neutral {
+            background: rgba(255,255,255,0.05);
+            color: #888;
+        }
+        .perf-bearish-slight {
+            background: linear-gradient(135deg, rgba(255,107,107,0.3) 0%, rgba(231,76,60,0.3) 100%);
+            color: #ff6b6b;
+        }
+        .perf-bearish {
+            background: linear-gradient(135deg, rgba(255,107,107,0.6) 0%, rgba(231,76,60,0.6) 100%);
+            color: #fff;
+        }
+        .perf-bearish-strong {
+            background: linear-gradient(135deg, #ff6b6b 0%, #e74c3c 100%);
+            color: #fff;
+        }
+        /* 相关性矩阵颜色 */
+        .corr-positive-strong {
+            background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
+            color: #fff;
+        }
+        .corr-positive {
+            background: linear-gradient(135deg, rgba(52,152,219,0.6) 0%, rgba(41,128,185,0.6) 100%);
+            color: #fff;
+        }
+        .corr-positive-slight {
+            background: linear-gradient(135deg, rgba(52,152,219,0.3) 0%, rgba(41,128,185,0.3) 100%);
+            color: #3498db;
+        }
+        .corr-neutral {
+            background: rgba(255,255,255,0.05);
+            color: #888;
+        }
+        .corr-negative-slight {
+            background: linear-gradient(135deg, rgba(155,89,182,0.3) 0%, rgba(142,68,173,0.3) 100%);
+            color: #9b59b6;
+        }
+        .corr-negative {
+            background: linear-gradient(135deg, rgba(155,89,182,0.6) 0%, rgba(142,68,173,0.6) 100%);
+            color: #fff;
+        }
+        .corr-negative-strong {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+            color: #fff;
+        }
+        /* 指标热力图 */
+        .ind-bullish { background: rgba(0,212,170,0.5); color: #fff; }
+        .ind-bearish { background: rgba(255,107,107,0.5); color: #fff; }
+        .ind-neutral { background: rgba(255,255,255,0.1); color: #888; }
+        /* 时间序列热力图 */
+        .timeseries-container {
+            overflow-x: auto;
+        }
+        .timeseries-heatmap {
+            display: grid;
+            gap: 2px;
+        }
+        .ts-row {
+            display: grid;
+            gap: 2px;
+            grid-template-columns: 80px repeat(50, 1fr);
+        }
+        .ts-header, .ts-label {
+            padding: 8px 4px;
+            font-size: 11px;
+            color: #888;
+            text-align: center;
+            background: rgba(255,255,255,0.03);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ts-header {
+            font-weight: 500;
+            transform: rotate(-45deg);
+            transform-origin: center;
+            height: 60px;
+            white-space: nowrap;
+        }
+        .ts-cell {
+            min-height: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        .ts-cell:hover {
+            transform: scaleY(1.2);
+            z-index: 10;
+        }
+        /* 图例 */
+        .legend {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #888;
+        }
+        .legend-color {
+            width: 20px;
+            height: 16px;
+            border-radius: 3px;
+        }
+        /* 悬浮提示 */
+        .heatmap-tooltip {
+            position: fixed;
+            background: linear-gradient(145deg, #2a2a4a 0%, #1e1e3a 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13px;
+            color: #ccc;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            max-width: 250px;
+        }
+        .heatmap-tooltip.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .tooltip-title {
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .tooltip-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 3px 0;
+        }
+        .tooltip-label { color: #888; }
+        .tooltip-value { color: #fff; font-weight: 500; }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        /* 3D视图相关 */
+        .view-3d-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            perspective: 1000px;
+        }
+        .cube-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+        }
+        .cube-face {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.3);
+        }
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 data-i18n="heatmap_title">热力图仪表盘</h1>
+            <div class="nav">
+                <a href="/" data-i18n="nav_trend">趋势分析</a>
+                <a href="/chart" data-i18n="nav_chart">K线图表</a>
+                <a href="/accuracy" data-i18n="nav_accuracy">准确率统计</a>
+            </div>
+            <div class="controls">
+                <div class="control-group">
+                    <label data-i18n="chart_symbol">交易对:</label>
+                    <select id="symbolSelect">
+                        {% for symbol in symbols %}
+                        <option value="{{ symbol }}">{{ symbol }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label data-i18n="chart_interval">周期:</label>
+                    <select id="intervalSelect">
+                        {% for interval in intervals %}
+                        <option value="{{ interval }}">{{ interval }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="toggle-btn" id="view3dBtn" onclick="toggle3DView()">
+                    <span data-i18n="view_3d">3D视图</span>
+                </button>
+                <button class="toggle-btn active" id="tutorialBtn" onclick="startTutorial()">
+                    <span class="icon">📚</span> <span data-i18n="nav_tutorial">新手教程</span>
+                </button>
+            </div>
+            <span class="time" id="updateTime">加载中...</span>
+        </div>
+
+        <div class="grid-container">
+            <!-- 性能热力图 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">
+                            <span>📊</span>
+                            <span data-i18n="heatmap_performance">多交易对性能热力图</span>
+                        </div>
+                        <div class="card-subtitle">各交易对在不同周期的表现一览</div>
+                    </div>
+                </div>
+                <div id="performanceHeatmap">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color perf-bullish-strong"></div>
+                        <span data-i18n="heatmap_bullish">强烈看涨</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-bullish"></div>
+                        <span>看涨</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-neutral"></div>
+                        <span data-i18n="heatmap_neutral">中性</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-bearish"></div>
+                        <span>看跌</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-bearish-strong"></div>
+                        <span data-i18n="heatmap_bearish">强烈看跌</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 指标热力图 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">
+                            <span>📈</span>
+                            <span data-i18n="heatmap_indicator">技术指标强度热力图</span>
+                        </div>
+                        <div class="card-subtitle">RSI、MACD、MA、BOLL、Volume、Trend</div>
+                    </div>
+                </div>
+                <div id="indicatorHeatmap">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color ind-bullish"></div>
+                        <span data-i18n="heatmap_bullish">看涨</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color ind-neutral"></div>
+                        <span data-i18n="heatmap_neutral">中性</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color ind-bearish"></div>
+                        <span data-i18n="heatmap_bearish">看跌</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 相关性矩阵 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">
+                            <span>🔗</span>
+                            <span data-i18n="heatmap_correlation">交易对相关性矩阵</span>
+                        </div>
+                        <div class="card-subtitle">正相关=一起涨跌，负相关=反向运动</div>
+                    </div>
+                </div>
+                <div id="correlationMatrix">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color corr-positive-strong"></div>
+                        <span data-i18n="heatmap_correlation_positive">强正相关</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color corr-positive"></div>
+                        <span>正相关</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color corr-neutral"></div>
+                        <span data-i18n="heatmap_neutral">无相关</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color corr-negative"></div>
+                        <span>负相关</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color corr-negative-strong"></div>
+                        <span data-i18n="heatmap_correlation_negative">强负相关</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 时间序列热力图 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">
+                            <span>⏱️</span>
+                            <span data-i18n="heatmap_timeseries">时间序列热力图</span>
+                        </div>
+                        <div class="card-subtitle">价格变化、成交量、RSI随时间变化</div>
+                    </div>
+                </div>
+                <div class="timeseries-container">
+                    <div id="timeseriesHeatmap">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color perf-bullish"></div>
+                        <span data-i18n="heatmap_strong">强势</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-neutral"></div>
+                        <span data-i18n="heatmap_neutral">中性</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color perf-bearish"></div>
+                        <span data-i18n="heatmap_weak">弱势</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer" data-i18n="risk_warning">
+            风险提示：以上分析仅供参考，不构成投资建议，投资有风险，入市需谨慎！
+        </div>
+    </div>
+
+    <!-- 悬浮提示 -->
+    <div class="heatmap-tooltip" id="heatmapTooltip"></div>
+
+    <script>
+        let is3DView = false;
+        
+        function intervalToMinutes(interval) {
+            const num = parseInt(interval);
+            if (interval.endsWith('m')) return num;
+            if (interval.endsWith('h')) return num * 60;
+            if (interval.endsWith('d')) return num * 60 * 24;
+            return num;
+        }
+        
+        function sortIntervals(intervals) {
+            return intervals.sort((a, b) => intervalToMinutes(a) - intervalToMinutes(b));
+        }
+        
+        // 性能热力图渲染
+        function renderPerformanceHeatmap(data) {
+            const container = document.getElementById('performanceHeatmap');
+            if (!data || !data.heatmap) {
+                container.innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            const intervals = sortIntervals([...data.intervals]);
+            
+            let html = '<table class="heatmap-table"><thead><tr><th>交易对</th>';
+            intervals.forEach(intv => {
+                html += `<th>${intv}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            data.heatmap.forEach(symbolData => {
+                html += `<tr><td style="background: rgba(255,255,255,0.05); font-weight: 600;">${symbolData.symbol}</td>`;
+                
+                intervals.forEach(intv => {
+                    const intvData = symbolData.intervals[intv];
+                    if (!intvData) {
+                        html += '<td class="heatmap-cell perf-neutral">-</td>';
+                        return;
+                    }
+                    
+                    const dirVal = intvData.direction_value;
+                    const confidence = intvData.confidence;
+                    let cellClass = 'perf-neutral';
+                    
+                    if (dirVal === 1) {
+                        cellClass = confidence === '极高' || confidence === '高' ? 'perf-bullish-strong' : 
+                                   confidence === '中高' ? 'perf-bullish' : 'perf-bullish-slight';
+                    } else if (dirVal === -1) {
+                        cellClass = confidence === '极高' || confidence === '高' ? 'perf-bearish-strong' : 
+                                   confidence === '中高' ? 'perf-bearish' : 'perf-bearish-slight';
+                    }
+                    
+                    html += `
+                        <td class="heatmap-cell ${cellClass}" 
+                            data-tooltip='{"type":"performance","symbol":"${symbolData.symbol}","interval":"${intv}","data":${JSON.stringify(intvData).replace(/"/g, '&quot;')}}'>
+                            ${intvData.direction}
+                            <span class="cell-value">置信度: ${intvData.confidence}</span>
+                        </td>
+                    `;
+                });
+                
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+            
+            bindTooltipEvents();
+        }
+        
+        // 指标热力图渲染
+        function renderIndicatorHeatmap(data) {
+            const container = document.getElementById('indicatorHeatmap');
+            if (!data || !data.indicators) {
+                container.innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            const indicatorNames = data.indicator_names || ['RSI', 'MACD', 'MA', 'BOLL', 'Volume', 'Trend'];
+            const intervals = sortIntervals([...new Set(data.indicators.map(i => i.interval))]);
+            const symbols = [...new Set(data.indicators.map(i => i.symbol))];
+            
+            let html = '<table class="heatmap-table"><thead><tr><th>交易对</th><th>周期</th>';
+            indicatorNames.forEach(name => {
+                html += `<th>${name}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            symbols.forEach(symbol => {
+                const symbolData = data.indicators.filter(i => i.symbol === symbol);
+                const sortedIntervals = sortIntervals(symbolData.map(i => i.interval));
+                
+                sortedIntervals.forEach((intv, idx) => {
+                    const row = symbolData.find(i => i.interval === intv);
+                    if (!row) return;
+                    
+                    html += `<tr>`;
+                    if (idx === 0) {
+                        html += `<td style="background: rgba(255,255,255,0.05); font-weight: 600;"
+                                    rowspan="${sortedIntervals.length}">${symbol}</td>`;
+                    }
+                    html += `<td style="background: rgba(255,255,255,0.03);">${intv}</td>`;
+                    
+                    indicatorNames.forEach(name => {
+                        const ind = row.indicators[name];
+                        if (!ind) {
+                            html += '<td class="ind-neutral">-</td>';
+                            return;
+                        }
+                        
+                        const signal = ind.signal;
+                        let cellClass = 'ind-neutral';
+                        if (signal > 0) cellClass = 'ind-bullish';
+                        else if (signal < 0) cellClass = 'ind-bearish';
+                        
+                        const value = ind.value !== undefined ? ind.value.toFixed ? ind.value.toFixed(2) : ind.value : '-';
+                        
+                        html += `<td class="heatmap-cell ${cellClass}">${value !== '-' ? value : (signal > 0 ? '↑' : signal < 0 ? '↓' : '-')}</td>`;
+                    });
+                    
+                    html += '</tr>';
+                });
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        // 相关性矩阵渲染
+        function renderCorrelationMatrix(data) {
+            const container = document.getElementById('correlationMatrix');
+            if (!data || !data.matrix) {
+                container.innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            const symbols = data.symbols;
+            
+            let html = '<table class="heatmap-table"><thead><tr><th></th>';
+            symbols.forEach(s => html += `<th>${s}</th>`);
+            html += '</tr></thead><tbody>';
+            
+            data.matrix.forEach(row => {
+                html += `<tr><td style="background: rgba(255,255,255,0.05); font-weight: 600;">${row.symbol}</td>`;
+                
+                symbols.forEach(s => {
+                    const corr = row.correlations[s];
+                    let cellClass = 'corr-neutral';
+                    
+                    if (corr > 0.7) cellClass = 'corr-positive-strong';
+                    else if (corr > 0.4) cellClass = 'corr-positive';
+                    else if (corr > 0.1) cellClass = 'corr-positive-slight';
+                    else if (corr < -0.7) cellClass = 'corr-negative-strong';
+                    else if (corr < -0.4) cellClass = 'corr-negative';
+                    else if (corr < -0.1) cellClass = 'corr-negative-slight';
+                    
+                    html += `<td class="heatmap-cell ${cellClass}">${corr}</td>`;
+                });
+                
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+        
+        // 时间序列热力图渲染
+        function renderTimeseriesHeatmap(data) {
+            const container = document.getElementById('timeseriesHeatmap');
+            if (!data || !data.timeseries || data.timeseries.length === 0) {
+                container.innerHTML = '<div class="loading">暂无数据</div>';
+                return;
+            }
+            
+            const ts = data.timeseries;
+            const metrics = [
+                { key: 'change_pct', label: '涨跌幅' },
+                { key: 'volume_ratio', label: '成交量比' },
+                { key: 'rsi_normalized', label: 'RSI指标' }
+            ];
+            
+            let html = '<div class="timeseries-heatmap">';
+            
+            // 时间标签行
+            html += '<div class="ts-row">';
+            html += '<div class="ts-label">指标</div>';
+            ts.forEach(d => {
+                const timeLabel = d.time.split(' ')[1] || d.time.slice(-5);
+                html += `<div class="ts-header">${timeLabel}</div>`;
+            });
+            html += '</div>';
+            
+            // 各指标行
+            metrics.forEach(metric => {
+                html += '<div class="ts-row">';
+                html += `<div class="ts-label">${metric.label}</div>`;
+                
+                ts.forEach(d => {
+                    const val = d[metric.key];
+                    let cellClass = 'perf-neutral';
+                    
+                    if (metric.key === 'change_pct') {
+                        if (val > 1) cellClass = 'perf-bullish-strong';
+                        else if (val > 0.3) cellClass = 'perf-bullish';
+                        else if (val > 0) cellClass = 'perf-bullish-slight';
+                        else if (val < -1) cellClass = 'perf-bearish-strong';
+                        else if (val < -0.3) cellClass = 'perf-bearish';
+                        else if (val < 0) cellClass = 'perf-bearish-slight';
+                    } else if (metric.key === 'volume_ratio') {
+                        if (val > 1.5) cellClass = 'perf-bullish';
+                        else if (val > 1.2) cellClass = 'perf-bullish-slight';
+                        else if (val < 0.7) cellClass = 'perf-bearish-slight';
+                    } else if (metric.key === 'rsi_normalized') {
+                        if (val > 1.2) cellClass = 'perf-bearish';
+                        else if (val > 0.8) cellClass = 'perf-neutral';
+                        else if (val < 0) cellClass = 'perf-bullish';
+                    }
+                    
+                    html += `<div class="ts-cell ${cellClass}" title="${metric.label}: ${val}"></div>`;
+                });
+                
+                html += '</div>';
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        // 悬浮提示
+        const tooltip = document.getElementById('heatmapTooltip');
+        
+        function bindTooltipEvents() {
+            document.querySelectorAll('[data-tooltip]').forEach(cell => {
+                cell.addEventListener('mouseenter', (e) => {
+                    const rawData = cell.getAttribute('data-tooltip');
+                    if (!rawData) return;
+                    
+                    try {
+                        const tooltipData = JSON.parse(rawData.replace(/&quot;/g, '"'));
+                        if (tooltipData.type === 'performance' && tooltipData.data) {
+                            const d = tooltipData.data;
+                            tooltip.innerHTML = `
+                                <div class="tooltip-title">${tooltipData.symbol} - ${tooltipData.interval}</div>
+                                <div class="tooltip-row"><span class="tooltip-label">方向:</span><span class="tooltip-value">${d.direction}</span></div>
+                                <div class="tooltip-row"><span class="tooltip-label">置信度:</span><span class="tooltip-value">${d.confidence}</span></div>
+                                <div class="tooltip-row"><span class="tooltip-label">评分:</span><span class="tooltip-value">${d.score}</span></div>
+                                <div class="tooltip-row"><span class="tooltip-label">24h涨跌:</span><span class="tooltip-value">${d.change_24h > 0 ? '+' : ''}${d.change_24h.toFixed(2)}%</span></div>
+                            `;
+                        }
+                    } catch (e) {
+                        return;
+                    }
+                    
+                    tooltip.style.left = (e.clientX + 15) + 'px';
+                    tooltip.style.top = (e.clientY + 15) + 'px';
+                    tooltip.classList.add('visible');
+                });
+                
+                cell.addEventListener('mouseleave', () => {
+                    tooltip.classList.remove('visible');
+                });
+            });
+        }
+        
+        // 数据加载
+        async function loadAllData() {
+            const symbol = document.getElementById('symbolSelect').value;
+            const interval = document.getElementById('intervalSelect').value;
+            
+            try {
+                const [perfRes, indRes, corrRes, tsRes] = await Promise.all([
+                    fetch('/api/heatmap/performance'),
+                    fetch('/api/heatmap/indicators'),
+                    fetch('/api/heatmap/correlation'),
+                    fetch(`/api/heatmap/timeseries?symbol=${symbol}&interval=${interval}`)
+                ]);
+                
+                const perfData = await perfRes.json();
+                const indData = await indRes.json();
+                const corrData = await corrRes.json();
+                const tsData = await tsRes.json();
+                
+                if (perfData.success) renderPerformanceHeatmap(perfData.data);
+                if (indData.success) renderIndicatorHeatmap(indData.data);
+                if (corrData.success) renderCorrelationMatrix(corrData.data);
+                if (tsData.success) renderTimeseriesHeatmap(tsData.data);
+                
+                document.getElementById('updateTime').textContent = 
+                    '更新于 ' + new Date().toLocaleString('zh-CN');
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+        
+        // 3D视图切换（模拟效果）
+        function toggle3DView() {
+            is3DView = !is3DView;
+            const btn = document.getElementById('view3dBtn');
+            btn.classList.toggle('active', is3DView);
+            
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                if (is3DView) {
+                    card.style.transform = 'perspective(1000px) rotateX(5deg) rotateY(-5deg)';
+                    card.style.transition = 'transform 0.3s ease';
+                } else {
+                    card.style.transform = 'none';
+                }
+            });
+        }
+        
+        // 教程
+        function startTutorial() {
+            if (window.InteractiveTutorial && window.TutorialSteps) {
+                const tutorial = new InteractiveTutorial();
+                tutorial.initSteps(window.TutorialSteps.heatmap || [
+                    {
+                        id: 'welcome',
+                        title: '热力图仪表盘',
+                        description: '这个页面通过热力图可视化多维度数据，帮助您快速把握市场全貌。',
+                        highlight: null,
+                        position: 'center'
+                    },
+                    {
+                        id: 'performance',
+                        title: '交易对性能热力图',
+                        description: '横向比较各交易对在不同周期的表现，绿色表示看涨，红色表示看跌。',
+                        highlight: '#performanceHeatmap',
+                        position: 'top'
+                    },
+                    {
+                        id: 'indicator',
+                        title: '技术指标热力图',
+                        description: '查看RSI、MACD、MA、BOLL、Volume、Trend等指标的当前状态。',
+                        highlight: '#indicatorHeatmap',
+                        position: 'top'
+                    },
+                    {
+                        id: 'correlation',
+                        title: '相关性矩阵',
+                        description: '显示各交易对之间的价格相关性，用于分散投资或配对交易策略。',
+                        highlight: '#correlationMatrix',
+                        position: 'top'
+                    },
+                    {
+                        id: 'timeseries',
+                        title: '时间序列热力图',
+                        description: '查看价格变化、成交量、RSI随时间的变化趋势。',
+                        highlight: '#timeseriesHeatmap',
+                        position: 'top'
+                    }
+                ]);
+                tutorial.start();
+            }
+        }
+        
+        // 事件监听
+        document.getElementById('symbolSelect').addEventListener('change', loadAllData);
+        document.getElementById('intervalSelect').addEventListener('change', loadAllData);
+        
+        // 初始化加载
+        loadAllData();
+        
+        // 定时刷新
+        setInterval(loadAllData, 60000);
+    </script>
+</body>
+</html>
