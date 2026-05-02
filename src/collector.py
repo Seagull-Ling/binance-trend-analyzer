@@ -6,6 +6,7 @@
 import requests
 import pandas as pd
 import numpy as np
+import threading
 from datetime import datetime, timedelta
 from typing import Optional
 from config import BINANCE_BASE_URL, KLINE_LIMIT, BINANCE_API_URLS
@@ -15,6 +16,7 @@ _current_api_index = 0
 _working_api_url = None
 _api_search_completed = False
 _use_mock_data = False
+_search_lock = threading.Lock()
 
 
 def get_next_api_url() -> str:
@@ -60,20 +62,30 @@ def find_working_api() -> Optional[str]:
     """查找可用的API地址"""
     global _working_api_url, _api_search_completed, _use_mock_data
     
+    # 快速检查，避免获取锁
     if _api_search_completed:
         if _use_mock_data:
             return None
         if _working_api_url:
             return _working_api_url
     
-    print("[INFO] 搜索可用的币安API...")
-    for url in BINANCE_API_URLS:
-        if test_api_connection(url, timeout=3):
-            set_working_api_url(url)
-            return url
-    
-    set_use_mock_data()
-    return None
+    # 获取锁，确保只有一个线程在搜索
+    with _search_lock:
+        # 再次检查，因为其他线程可能已经完成了搜索
+        if _api_search_completed:
+            if _use_mock_data:
+                return None
+            if _working_api_url:
+                return _working_api_url
+        
+        print("[INFO] 搜索可用的币安API...")
+        for url in BINANCE_API_URLS:
+            if test_api_connection(url, timeout=3):
+                set_working_api_url(url)
+                return url
+        
+        set_use_mock_data()
+        return None
 
 
 def generate_mock_klines(symbol: str, interval: str, limit: int = KLINE_LIMIT) -> pd.DataFrame:

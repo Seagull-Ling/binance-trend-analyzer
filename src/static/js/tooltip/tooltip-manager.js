@@ -122,6 +122,9 @@ class TooltipManager {
         
         // 动态创建的元素也需要支持，可以使用事件委托
         document.addEventListener('mouseenter', (e) => {
+            if (!e.target || typeof e.target.closest !== 'function') {
+                return;
+            }
             const el = e.target.closest('[data-tooltip]');
             if (el && !el._tooltipBound) {
                 const tooltipKey = el.getAttribute('data-tooltip');
@@ -215,9 +218,11 @@ class TooltipManager {
         
         // 获取触发元素位置
         let triggerRect;
-        if (event.target) {
+        if (event.target && typeof event.target.closest === 'function') {
             const trigger = event.target.closest('[data-tooltip]') || event.target;
             triggerRect = trigger.getBoundingClientRect();
+        } else if (event.target && typeof event.target.getBoundingClientRect === 'function') {
+            triggerRect = event.target.getBoundingClientRect();
         } else {
             // 使用鼠标位置
             triggerRect = {

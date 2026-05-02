@@ -184,6 +184,9 @@
         }
         #chart {
             flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
         }
         
         /* 3D视图容器 */
@@ -200,6 +203,8 @@
         
         #chart-container-2d {
             flex: 1;
+            position: relative;
+            min-height: 400px;
         }
         
         #chart-container-2d.hidden {
@@ -750,7 +755,17 @@
             const container = document.getElementById('chart');
             container.innerHTML = '';
 
+            const containerRect = container.getBoundingClientRect();
+            console.log('Chart container:', {
+                width: container.clientWidth,
+                height: container.clientHeight,
+                rectWidth: containerRect.width,
+                rectHeight: containerRect.height
+            });
+
             chart = LightweightCharts.createChart(container, {
+                width: container.clientWidth || 800,
+                height: container.clientHeight || 500,
                 layout: {
                     background: { color: '#1a1a2e' },
                     textColor: '#888',
@@ -768,8 +783,11 @@
                 timeScale: {
                     borderColor: 'rgba(255,255,255,0.1)',
                     timeVisible: true,
+                    secondsVisible: false,
                 },
             });
+
+            console.log('Chart created successfully');
 
             candlestickSeries = chart.addCandlestickSeries({
                 upColor: '#00d4aa',
@@ -802,9 +820,13 @@
             const symbol = document.getElementById('symbolSelect').value;
             const interval = document.getElementById('intervalSelect').value;
 
+            console.log('Loading data:', { symbol, interval });
+
             try {
                 const response = await fetch(`/api/klines?symbol=${symbol}&interval=${interval}&limit=80`);
                 const result = await response.json();
+
+                console.log('API response:', result);
 
                 if (!result.success) {
                     console.error('加载失败:', result.error);
@@ -814,44 +836,75 @@
                 const data = result.data;
                 currentKlineData = data;
 
-                candlestickSeries.setData(data.klines);
+                console.log('Kline data sample:', data.klines ? data.klines[0] : 'NO KLINES');
+                console.log('Total klines:', data.klines ? data.klines.length : 0);
 
-                const volumeData = data.klines.map(k => ({
-                    time: k.time,
-                    value: k.volume,
-                    color: k.close >= k.open ? 'rgba(0,212,170,0.5)' : 'rgba(255,107,107,0.5)'
-                }));
-                volumeSeries.setData(volumeData);
+                if (data.klines && data.klines.length > 0) {
+                    candlestickSeries.setData(data.klines);
+                    console.log('Candlestick data set successfully');
 
-                maSeries.ma7.setData(data.ma.ma7);
-                maSeries.ma25.setData(data.ma.ma25);
-                maSeries.ma99.setData(data.ma.ma99);
+                    const volumeData = data.klines.map(k => ({
+                        time: k.time,
+                        value: k.volume,
+                        color: k.close >= k.open ? 'rgba(0,212,170,0.5)' : 'rgba(255,107,107,0.5)'
+                    }));
+                    volumeSeries.setData(volumeData);
 
-                bollSeries.upper.setData(data.boll.upper);
-                bollSeries.middle.setData(data.boll.middle);
-                bollSeries.lower.setData(data.boll.lower);
+                    if (data.ma) {
+                        if (data.ma.ma7 && data.ma.ma7.length > 0) {
+                            maSeries.ma7.setData(data.ma.ma7);
+                        }
+                        if (data.ma.ma25 && data.ma.ma25.length > 0) {
+                            maSeries.ma25.setData(data.ma.ma25);
+                        }
+                        if (data.ma.ma99 && data.ma.ma99.length > 0) {
+                            maSeries.ma99.setData(data.ma.ma99);
+                        }
+                    }
 
-                markers = data.patterns.map(p => ({
-                    time: p.time,
-                    position: p.type === 'bearish' ? 'aboveBar' : 'belowBar',
-                    color: p.type === 'bullish' ? '#00d4aa' : (p.type === 'bearish' ? '#ff6b6b' : '#888'),
-                    shape: p.type === 'bullish' ? 'arrowUp' : 'arrowDown',
-                    text: p.pattern.split(',')[0]
-                }));
-                if (indicators.patterns) {
-                    candlestickSeries.setMarkers(markers);
-                }
+                    if (data.boll) {
+                        if (data.boll.upper && data.boll.upper.length > 0) {
+                            bollSeries.upper.setData(data.boll.upper);
+                        }
+                        if (data.boll.middle && data.boll.middle.length > 0) {
+                            bollSeries.middle.setData(data.boll.middle);
+                        }
+                        if (data.boll.lower && data.boll.lower.length > 0) {
+                            bollSeries.lower.setData(data.boll.lower);
+                        }
+                    }
 
-                updateSRLines(data.support_resistance);
-                updateInfoPanel(data);
-                updateIndicatorVisibility();
-                chart.timeScale().fitContent();
-                
-                if (is3DView) {
-                    render3DView(data);
+                    markers = [];
+                    if (data.patterns && data.patterns.length > 0) {
+                        markers = data.patterns.map(p => ({
+                            time: p.time,
+                            position: p.type === 'bearish' ? 'aboveBar' : 'belowBar',
+                            color: p.type === 'bullish' ? '#00d4aa' : (p.type === 'bearish' ? '#ff6b6b' : '#888'),
+                            shape: p.type === 'bullish' ? 'arrowUp' : 'arrowDown',
+                            text: p.pattern ? p.pattern.split(',')[0] : ''
+                        }));
+                    }
+                    
+                    if (indicators.patterns && markers.length > 0) {
+                        candlestickSeries.setMarkers(markers);
+                    }
+
+                    updateSRLines(data.support_resistance);
+                    updateInfoPanel(data);
+                    updateIndicatorVisibility();
+                    chart.timeScale().fitContent();
+                    
+                    console.log('All data loaded and chart updated');
+                    
+                    if (is3DView) {
+                        render3DView(data);
+                    }
+                } else {
+                    console.warn('No kline data received');
                 }
             } catch (error) {
                 console.error('加载数据出错:', error);
+                console.error(error.stack);
             }
         }
 
@@ -1225,15 +1278,21 @@
             if (window.i18n) {
                 window.i18n.translatePage();
             }
-            initChart();
-            loadData();
+            
+            // 延迟初始化图表，确保DOM完全渲染
+            setTimeout(() => {
+                console.log('Starting chart initialization...');
+                initChart();
+                loadData();
+            }, 100);
         });
 
         window.addEventListener('resize', () => {
             if (chart) {
+                const container = document.getElementById('chart');
                 chart.applyOptions({
-                    width: document.getElementById('chart').clientWidth,
-                    height: document.getElementById('chart').clientHeight
+                    width: container.clientWidth,
+                    height: container.clientHeight
                 });
             }
         });
