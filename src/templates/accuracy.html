@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>预测准确率统计 - 币安趋势分析</title>
+    <title data-i18n="accuracy_title">预测准确率统计 - 币安趋势分析</title>
+    <link rel="stylesheet" href="/static/css/tutorial.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -19,7 +20,12 @@
         }
         .header h1 { font-size: 28px; margin-bottom: 10px; }
         .header .nav {
-            margin-bottom: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
         }
         .header .nav a {
             color: #4a90d9;
@@ -29,10 +35,98 @@
         }
         .header .nav a:hover { text-decoration: underline; }
         .header .time { color: #888; font-size: 14px; }
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .lang-switcher {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+        .lang-switcher:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(74,144,217,0.3);
+        }
+        .lang-flag { font-size: 14px; }
+        .lang-label { font-size: 12px; color: #aaa; }
+        .lang-switcher:hover .lang-label { color: #fff; }
+        .lang-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: linear-gradient(145deg, #2a2a4a 0%, #1e1e3a 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 8px 0;
+            min-width: 140px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        .lang-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .lang-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .lang-option:hover { background: rgba(255,255,255,0.05); }
+        .lang-option.active { background: rgba(74,144,217,0.15); }
+        .lang-option .lang-flag { font-size: 16px; }
+        .lang-option .lang-text { font-size: 13px; color: #ccc; }
+        .lang-option.active .lang-text { color: #4a90d9; font-weight: 500; }
+        .lang-option .lang-check {
+            margin-left: auto;
+            color: #4a90d9;
+            font-size: 12px;
+            opacity: 0;
+        }
+        .lang-option.active .lang-check { opacity: 1; }
+        .tutorial-btn-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, rgba(74,144,217,0.15), rgba(102,126,234,0.1));
+            border: 1px solid rgba(74,144,217,0.25);
+            border-radius: 20px;
+            color: #4a90d9;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tutorial-btn-entry:hover {
+            background: linear-gradient(135deg, rgba(74,144,217,0.25), rgba(102,126,234,0.2));
+            border-color: rgba(74,144,217,0.4);
+            transform: translateY(-1px);
+        }
+        .tutorial-btn-entry .icon { font-size: 14px; }
 
         .container { max-width: 1200px; margin: 0 auto; }
 
-        /* 总体准确率卡片 */
         .overall-card {
             background: linear-gradient(135deg, rgba(102,126,234,0.2), rgba(118,75,162,0.2));
             border-radius: 16px;
@@ -58,6 +152,7 @@
             justify-content: center;
             gap: 30px;
             margin-top: 20px;
+            flex-wrap: wrap;
         }
         .overall-meta-item {
             text-align: center;
@@ -73,7 +168,6 @@
             margin-top: 4px;
         }
 
-        /* 统计网格 */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -131,7 +225,6 @@
             color: #666;
         }
 
-        /* 进度条 */
         .progress-bar {
             width: 100px;
             height: 6px;
@@ -148,7 +241,6 @@
         .progress-bar .fill.medium { background: #f39c12; }
         .progress-bar .fill.low { background: #ff6b6b; }
 
-        /* 说明卡片 */
         .info-card {
             background: rgba(255,255,255,0.05);
             border-radius: 16px;
@@ -193,53 +285,232 @@
             padding: 50px;
             color: #888;
         }
+        
+        .empty-hint {
+            color: #888;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .pending-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(243,156,18,0.2);
+            color: #f39c12;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>预测准确率统计</h1>
+            <h1 data-i18n="accuracy_title">预测准确率统计</h1>
             <div class="nav">
-                <a href="/">趋势分析</a>
-                <a href="/chart">K线图表</a>
+                <a href="/" data-i18n="nav_trend">趋势分析</a>
+                <a href="/chart" data-i18n="nav_chart">K线图表</a>
+                <a href="/heatmap" data-i18n="nav_heatmap">热力图仪表盘</a>
+            </div>
+            <div class="header-controls">
+                <div class="lang-switcher" id="langSwitcher">
+                    <span class="lang-flag" id="langFlag">🇨🇳</span>
+                    <span class="lang-label" id="langLabel" data-i18n="language_zh">中文</span>
+                    <div class="lang-dropdown" id="langDropdown">
+                        <div class="lang-option active" data-lang="zh">
+                            <span class="lang-flag">🇨🇳</span>
+                            <span class="lang-text">中文</span>
+                            <span class="lang-check">✓</span>
+                        </div>
+                        <div class="lang-option" data-lang="en">
+                            <span class="lang-flag">🇺🇸</span>
+                            <span class="lang-text">English</span>
+                            <span class="lang-check">✓</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="tutorial-btn-entry" onclick="startTutorial()">
+                    <span class="icon">📚</span> <span data-i18n="nav_tutorial">新手教程</span>
+                </button>
             </div>
             <span class="time" id="updateTime">加载中...</span>
         </div>
 
         <div id="content">
-            <div class="loading">数据加载中...</div>
+            <div class="loading" data-i18n="status_loading">数据加载中...</div>
         </div>
 
-        <div class="footer">
+        <div class="footer" data-i18n="auto_record">
             数据每次预测后自动记录，按周期时间自动验证准确率
         </div>
     </div>
 
+    <script src="/static/js/i18n/translations.js"></script>
+    <script src="/static/js/tutorial/tutorial.js"></script>
+    <script src="/static/js/tooltip/tooltip-manager.js"></script>
+
     <script>
+        // 多语言切换逻辑
+        function initLanguageSwitcher() {
+            const langSwitcher = document.getElementById('langSwitcher');
+            const langDropdown = document.getElementById('langDropdown');
+            
+            const savedLang = localStorage.getItem('language') || 'zh';
+            setLanguageUI(savedLang);
+            
+            langSwitcher.addEventListener('click', (e) => {
+                e.stopPropagation();
+                langDropdown.classList.toggle('show');
+            });
+            
+            document.querySelectorAll('.lang-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const lang = option.dataset.lang;
+                    if (window.i18n) {
+                        window.i18n.setLanguage(lang);
+                        window.i18n.translatePage();
+                    }
+                    setLanguageUI(lang);
+                    langDropdown.classList.remove('show');
+                    fetchData();
+                });
+            });
+            
+            document.addEventListener('click', () => {
+                langDropdown.classList.remove('show');
+            });
+        }
+        
+        function setLanguageUI(lang) {
+            const langFlag = document.getElementById('langFlag');
+            const langLabel = document.getElementById('langLabel');
+            
+            if (lang === 'en') {
+                langFlag.textContent = '🇺🇸';
+                langLabel.textContent = 'English';
+                document.documentElement.lang = 'en';
+            } else {
+                langFlag.textContent = '🇨🇳';
+                langLabel.textContent = '中文';
+                document.documentElement.lang = 'zh-CN';
+            }
+            
+            document.querySelectorAll('.lang-option').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.lang === lang);
+            });
+            
+            localStorage.setItem('language', lang);
+        }
+        
+        // 教程系统
+        function startTutorial() {
+            if (window.InteractiveTutorial) {
+                const tutorial = new InteractiveTutorial();
+                
+                const currentLang = localStorage.getItem('language') || 'zh';
+                const isZh = currentLang === 'zh';
+                
+                const steps = [
+                    {
+                        id: 'welcome',
+                        title: isZh ? '准确率统计' : 'Accuracy Statistics',
+                        description: isZh 
+                            ? '这个页面展示系统历史预测的准确率统计，帮助您评估预测系统的可靠性。'
+                            : 'This page shows historical prediction accuracy statistics to help evaluate system reliability.',
+                        highlight: null,
+                        position: 'center'
+                    },
+                    {
+                        id: 'overall',
+                        title: isZh ? '总体准确率' : 'Overall Accuracy',
+                        description: isZh 
+                            ? '这里显示所有已验证预测的总体准确率。绿色表示高准确率，黄色中等，红色偏低。'
+                            : 'Shows overall accuracy of all verified predictions. Green=high, yellow=medium, red=low.',
+                        highlight: '.overall-card',
+                        position: 'bottom',
+                        highlightNote: isZh ? '准确率 >=60% = 高，45-60% = 中，<45% = 低' : '>=60% = High, 45-60% = Medium, <45% = Low'
+                    },
+                    {
+                        id: 'by-interval',
+                        title: isZh ? '按周期统计' : 'By Interval',
+                        description: isZh 
+                            ? '按不同时间周期（5分钟、30分钟、1小时、4小时、日线）分别统计准确率。'
+                            : 'Statistics by time interval (5m, 30m, 1h, 4h, 1d).',
+                        highlight: '.stats-card:first-of-type',
+                        position: 'top'
+                    },
+                    {
+                        id: 'by-confidence',
+                        title: isZh ? '按置信度统计' : 'By Confidence',
+                        description: isZh 
+                            ? '按预测时的置信度级别统计准确率。通常高置信度预测应该有更高的准确率。'
+                            : 'Statistics by confidence level. Higher confidence predictions should have higher accuracy.',
+                        highlight: '.stats-card:last-of-type',
+                        position: 'top'
+                    },
+                    {
+                        id: 'explanation',
+                        title: isZh ? '统计说明' : 'Statistics Explanation',
+                        description: isZh 
+                            ? '系统在预测后会自动验证：预测方向与实际价格变化方向一致视为正确。价格变化幅度 > 0.1% 才视为有方向性变化。'
+                            : 'System auto-verifies after prediction: Correct if prediction matches actual direction. Price change > 0.1% considered directional.',
+                        highlight: '.info-card',
+                        position: 'top'
+                    }
+                ];
+                
+                tutorial.initSteps(steps);
+                tutorial.start();
+            }
+        }
+        
+        // 获取准确率等级
         function getAccuracyClass(accuracy) {
             if (accuracy >= 60) return 'high';
             if (accuracy >= 45) return 'medium';
             return 'low';
         }
-
+        
+        // 获取置信度英文映射
+        function getConfidenceEnglish(conf) {
+            const map = {
+                '极高': 'Very High',
+                '高': 'High',
+                '中高': 'Medium-High',
+                '中': 'Medium',
+                '低': 'Low'
+            };
+            return map[conf] || conf;
+        }
+        
+        // 渲染统计数据
         function renderStats(data) {
             const content = document.getElementById('content');
-
+            const currentLang = localStorage.getItem('language') || 'zh';
+            const isZh = currentLang === 'zh';
+            
+            const t = (key) => window.i18n ? window.i18n.t(key) : key;
+            
             if (!data || data.verified_count === 0) {
+                const noDataText = isZh ? '暂无已验证的预测数据' : 'No verified prediction data yet';
+                const noDataHint = isZh ? '系统将在预测后自动验证准确率' : 'System will auto-verify after predictions';
+                const pendingText = isZh ? '待验证' : 'Pending';
+                
                 content.innerHTML = `
                     <div class="overall-card">
-                        <div class="overall-title">暂无已验证的预测数据</div>
-                        <div style="color:#888;margin-top:20px;">
-                            系统将在预测后自动验证准确率<br>
-                            <small>待验证: ${data?.pending_count || 0} 条</small>
+                        <div class="overall-title" data-i18n="no_data">${noDataText}</div>
+                        <div class="empty-hint" data-i18n="no_data_hint">
+                            ${noDataHint}<br>
+                            <small class="pending-badge">${pendingText}: ${data?.pending_count || 0}</small>
                         </div>
                     </div>
                 `;
                 return;
             }
-
+            
             const overallClass = getAccuracyClass(data.overall_accuracy);
-
+            
             // 按周期统计
             let intervalHtml = '';
             const intervals = ['5m', '30m', '1h', '4h', '1d'];
@@ -248,7 +519,7 @@
                 if (stat && stat.total > 0) {
                     const accClass = getAccuracyClass(stat.accuracy);
                     intervalHtml += `
-                        <div class="stats-item">
+                        <div class="stats-item" data-tooltip="confidence">
                             <span class="label">${intv}</span>
                             <div class="data">
                                 <div class="progress-bar">
@@ -261,17 +532,27 @@
                     `;
                 }
             }
-
+            
             // 按置信度统计
             let confidenceHtml = '';
-            const confidenceOrder = ['极高', '高', '中高', '中', '低'];
-            for (const conf of confidenceOrder) {
-                const stat = data.by_confidence[conf];
+            const confidenceOrder = isZh 
+                ? ['极高', '高', '中高', '中', '低']
+                : ['Very High', 'High', 'Medium-High', 'Medium', 'Low'];
+            
+            const zhConfidence = ['极高', '高', '中高', '中', '低'];
+            const enConfidence = ['Very High', 'High', 'Medium-High', 'Medium', 'Low'];
+            
+            for (let i = 0; i < zhConfidence.length; i++) {
+                const zhConf = zhConfidence[i];
+                const enConf = enConfidence[i];
+                const stat = data.by_confidence[zhConf];
+                
                 if (stat && stat.total > 0) {
                     const accClass = getAccuracyClass(stat.accuracy);
+                    const displayConf = isZh ? zhConf : enConf;
                     confidenceHtml += `
                         <div class="stats-item">
-                            <span class="label">${conf}</span>
+                            <span class="label">${displayConf}</span>
                             <div class="data">
                                 <div class="progress-bar">
                                     <div class="fill ${accClass}" style="width: ${stat.accuracy}%"></div>
@@ -283,77 +564,111 @@
                     `;
                 }
             }
-
+            
+            const byInterval = isZh ? '按周期统计' : 'By Interval';
+            const byConfidence = isZh ? '按置信度统计' : 'By Confidence';
+            const explanation = isZh ? '统计说明' : 'Statistics Explanation';
+            
+            const notes = isZh ? [
+                '预测方向与实际价格变化方向一致视为正确',
+                '价格变化幅度 >0.1% 视为有方向性变化',
+                '各周期按对应时间自动验证',
+                '准确率 >=60% 为高，45%-60% 为中，<45% 为低'
+            ] : [
+                'Prediction matches actual price direction = correct',
+                'Price change > 0.1% considered directional',
+                'Auto-verified after corresponding time per interval',
+                '>=60% = High, 45-60% = Medium, <45% = Low'
+            ];
+            
+            const overallTitle = isZh ? '总体预测准确率' : 'Overall Accuracy';
+            const verified = isZh ? '已验证' : 'Verified';
+            const correct = isZh ? '预测正确' : 'Correct';
+            const pending = isZh ? '待验证' : 'Pending';
+            const total = isZh ? '总预测数' : 'Total';
+            
             content.innerHTML = `
-                <div class="overall-card">
-                    <div class="overall-title">总体预测准确率</div>
+                <div class="overall-card" data-tooltip="confidence">
+                    <div class="overall-title" data-i18n="accuracy_overall">${overallTitle}</div>
                     <div class="overall-value ${overallClass}">${data.overall_accuracy}%</div>
                     <div class="overall-meta">
                         <div class="overall-meta-item">
                             <div class="value">${data.verified_count}</div>
-                            <div class="label">已验证</div>
+                            <div class="label" data-i18n="accuracy_verified">${verified}</div>
                         </div>
                         <div class="overall-meta-item">
                             <div class="value">${data.correct_count}</div>
-                            <div class="label">预测正确</div>
+                            <div class="label" data-i18n="accuracy_correct">${correct}</div>
                         </div>
                         <div class="overall-meta-item">
                             <div class="value">${data.pending_count}</div>
-                            <div class="label">待验证</div>
+                            <div class="label" data-i18n="accuracy_pending">${pending}</div>
                         </div>
                         <div class="overall-meta-item">
                             <div class="value">${data.total_predictions}</div>
-                            <div class="label">总预测数</div>
+                            <div class="label" data-i18n="accuracy_total">${total}</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="stats-grid">
                     <div class="stats-card">
-                        <div class="stats-card-title">按周期统计</div>
+                        <div class="stats-card-title" data-i18n="by_interval">${byInterval}</div>
                         <div class="stats-list">
-                            ${intervalHtml || '<div style="color:#666;text-align:center;padding:20px;">暂无数据</div>'}
+                            ${intervalHtml || '<div style="color:#666;text-align:center;padding:20px;">' + (isZh ? '暂无数据' : 'No data') + '</div>'}
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card-title">按置信度统计</div>
+                        <div class="stats-card-title" data-i18n="by_confidence">${byConfidence}</div>
                         <div class="stats-list">
-                            ${confidenceHtml || '<div style="color:#666;text-align:center;padding:20px;">暂无数据</div>'}
+                            ${confidenceHtml || '<div style="color:#666;text-align:center;padding:20px;">' + (isZh ? '暂无数据' : 'No data') + '</div>'}
                         </div>
                     </div>
                 </div>
 
                 <div class="info-card">
-                    <div class="info-card-title">统计说明</div>
+                    <div class="info-card-title" data-i18n="stats_explanation">${explanation}</div>
                     <div class="info-list">
-                        <div class="info-item">预测方向与实际价格变化方向一致视为正确</div>
-                        <div class="info-item">价格变化幅度 >0.1% 视为有方向性变化</div>
-                        <div class="info-item">各周期按对应时间自动验证（5m=5分钟后，1h=1小时后...）</div>
-                        <div class="info-item">准确率 >=60% 为高，45%-60% 为中，<45% 为低</div>
+                        ${notes.map(n => `<div class="info-item">${n}</div>`).join('')}
                     </div>
                 </div>
             `;
+            
+            // 重新绑定tooltip
+            if (window.tooltipManager) {
+                window.tooltipManager.setupTooltips();
+            }
         }
-
+        
+        // 获取数据
         async function fetchData() {
             try {
                 const response = await fetch('/api/accuracy');
                 const result = await response.json();
                 if (result.success) {
                     renderStats(result.data);
+                    const currentLang = localStorage.getItem('language') || 'zh';
+                    const isZh = currentLang === 'zh';
+                    const updatedAt = isZh ? '更新于' : 'Updated at';
                     document.getElementById('updateTime').textContent =
-                        '更新于 ' + new Date().toLocaleString('zh-CN');
+                        updatedAt + ' ' + new Date().toLocaleString(currentLang === 'zh' ? 'zh-CN' : 'en-US');
                 }
             } catch (error) {
                 console.error('获取数据失败:', error);
             }
         }
-
+        
         // 初始化
-        fetchData();
-
+        document.addEventListener('DOMContentLoaded', () => {
+            initLanguageSwitcher();
+            if (window.i18n) {
+                window.i18n.translatePage();
+            }
+            fetchData();
+        });
+        
         // 定时刷新
-        setInterval(fetchData, 60000);  // 1分钟刷新一次
+        setInterval(fetchData, 60000);
     </script>
 </body>
 </html>
